@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: EnchantQueue
+## Notes: Batch enchanting queue for World of Warcraft: Forever
+## Author: EnchantQueue
+## Version: 0.1.0
+## SavedVariables: EnchantQueueDB
+## SavedVariablesPerCharacter: EnchantQueueCharDB
+
+Core.lua
+Compat.lua
+Engine.lua
+UI.lua

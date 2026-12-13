@@ -1,0 +1,33 @@
+name: Release EnchantQueue
+
+on:
+  push:
+    tags:
+      - 'enchantqueue-v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Package EnchantQueue with BigWigsMods/packager
+        uses: BigWigsMods/packager@v2
+        with:
+          # -g classic evita fallos si el cliente usa un Interface custom (16001 en WoW: Forever).
+          # -t apunta al subdirectorio del addon dentro del monorepo.
+          args: -g classic -t addons/EnchantQueue
+        env:
+          # IMPORTANTE: Configura CF_API_KEY en GitHub -> Settings -> Secrets and variables -> Actions
+          # una vez obtenido el Project ID en CurseForge y agregado ## X-Curse-Project-ID al .toc.
+          # Mientras CF_API_KEY esté vacío, el packager omitirá la subida a CurseForge y solo generará el release en GitHub.
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}

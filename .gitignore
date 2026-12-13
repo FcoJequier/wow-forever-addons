@@ -1,0 +1,10 @@
+.release/
+dist/
+*.zip
+*.bak
+.env
+.env.*
+*.log
+*.tmp
+Thumbs.db
+.DS_Store

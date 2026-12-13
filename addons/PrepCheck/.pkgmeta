@@ -1,0 +1,14 @@
+package-as: PrepCheck
+
+enable-nolib-creation: no
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+ignore:
+  - .pkgmeta
+  - .gitignore
+  - "*.ps1"
+  - Thumbs.db
+  - .DS_Store
