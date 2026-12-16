@@ -1,4 +1,4 @@
-package-as: PrepCheck
+package-as: BagCheck
 
 enable-nolib-creation: no
 
@@ -12,3 +12,4 @@ ignore:
   - "*.ps1"
   - Thumbs.db
   - .DS_Store
+  - CURSEFORGE.md

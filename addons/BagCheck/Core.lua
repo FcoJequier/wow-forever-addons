@@ -1,9 +1,9 @@
 local addonName, ns = ...
 
-ns.VERSION = "0.3.4"
+ns.VERSION = "0.5.2"
 
 local DB_DEFAULTS = {
-	schemaVersion = 3,
+	schemaVersion = 4,
 	sharedTemplates = {},
 	ahPrices = {},
 	vendorPrices = {},
@@ -15,20 +15,21 @@ local DB_DEFAULTS = {
 	readyCheckAlert = true,
 	instanceEnterAlert = true,
 	autoOpenOnAlert = false,
-	checkWeaponEnchant = true,
+	autoOpenAtAH = true,
+	checkWeaponEnchant = false,
 	ahMaxOverpricePct = 25,
 	ahBlockOverpriced = true,
+	language = "auto",
+	tutorialSeen = false,
 	debug = false,
 }
 
 local CHAR_DB_DEFAULTS = {
 	schemaVersion = 1,
 	activeProfile = "Mazmorra",
-	profiles = {
-		Mazmorra = { items = {} },
-		Raid = { items = {} },
-		Farmeo = { items = {} },
-	},
+	profilesInitialized = false,
+	profiles = {},
+	mailCounts = {},
 	window = {
 		point = "CENTER",
 		x = 0,
@@ -122,30 +123,32 @@ function ns:TriggerCallback(event, ...)
 end
 
 function ns:Print(...)
-	OutputChat("|cff33ccff[PrepCheck]|r ", ...)
+	OutputChat("|cff33ccff[BagCheck]|r ", ...)
 end
 
 function ns:Debug(...)
 	if not (ns.db and ns.db.debug) then
 		return
 	end
-	OutputChat("|cff99ccff[PrepCheck Debug]|r ", ...)
+	OutputChat("|cff99ccff[BagCheck Debug]|r ", ...)
 end
 
 local function PrintSlashHelp()
-	ns:Print("Comandos disponibles:")
-	ns:Print("  /prep | /prep toggle - Muestra u oculta la ventana")
-	ns:Print("  /prep show | hide - Abre o cierra la ventana")
-	ns:Print("  /prep profile <nombre> - Selecciona o crea un perfil")
-	ns:Print("  /prep add <itemID|link> [cantidad] - Agrega o actualiza un ítem")
-	ns:Print("  /prep template save [nombre] | load <nombre> | list - Plantillas compartidas")
-	ns:Print("  /prep preset [rol] - Aplica preset escalado por nivel y rol (MELEE/CASTER/HEALER/TANK)")
-	ns:Print("  /prep options | /prep config - Abre el panel de Opciones")
-	ns:Print("  /prep ah - Muestra el estado del backend de Subasta (AH)")
-	ns:Print("  /prep indexah - Indexa ítems de WoW: Forever desde la AH al autocompletado")
-	ns:Print("  /prep minimap - Muestra u oculta el botón del minimapa")
-	ns:Print("  /prep resetpos - Centra la ventana en pantalla")
-	ns:Print("  /prep debug - Activa o desactiva los mensajes de depuración")
+	ns:Print(ns.L.SLASH_HELP_HEADER)
+	ns:Print(ns.L.SLASH_HELP_TOGGLE)
+	ns:Print(ns.L.SLASH_HELP_SHOW_HIDE)
+	ns:Print(ns.L.SLASH_HELP_PROFILE)
+	ns:Print(ns.L.SLASH_HELP_ADD)
+	ns:Print(ns.L.SLASH_HELP_TEMPLATE)
+	ns:Print(ns.L.SLASH_HELP_PRESET)
+	ns:Print(ns.L.SLASH_HELP_OPTIONS)
+	ns:Print(ns.L.SLASH_HELP_AH)
+	ns:Print(ns.L.SLASH_HELP_INDEXAH)
+	ns:Print(ns.L.SLASH_HELP_TUTORIAL)
+	ns:Print(ns.L.SLASH_HELP_LANG)
+	ns:Print(ns.L.SLASH_HELP_MINIMAP)
+	ns:Print(ns.L.SLASH_HELP_RESETPOS)
+	ns:Print(ns.L.SLASH_HELP_DEBUG)
 end
 
 local function ParseAddCommand(rest)
@@ -196,7 +199,7 @@ local function HandleSlashCommand(msg)
 	if cmd == "profile" then
 		if not rest or rest == "" then
 			local active = ns.Profiles and ns.Profiles.GetActiveProfileName and ns.Profiles.GetActiveProfileName() or "?"
-			ns:Print("Perfil activo: " .. tostring(active))
+			ns:Print(ns.Locale.Format("SLASH_ACTIVE_PROFILE", tostring(active)))
 			return
 		end
 		if ns.Profiles then
@@ -205,9 +208,9 @@ local function HandleSlashCommand(msg)
 				ok, err = ns.Profiles.CreateProfile(rest)
 			end
 			if ok then
-				ns:Print("Perfil activo: " .. rest)
+				ns:Print(ns.Locale.Format("SLASH_ACTIVE_PROFILE", rest))
 			else
-				ns:Print(err or "No se pudo cambiar de perfil.")
+				ns:Print(err or ns.L.SLASH_PROFILE_ERROR)
 			end
 		end
 		return
@@ -217,16 +220,22 @@ local function HandleSlashCommand(msg)
 		local itemInput, qty = ParseAddCommand(rest)
 		local itemID = ns.Compat and ns.Compat.GetItemIDFromInput(itemInput)
 		if not itemID then
-			ns:Print("Uso: /prep add <itemID|link> [cantidad]")
+			ns:Print(ns.L.SLASH_ADD_USAGE)
 			return
 		end
 		if ns.Profiles then
-			local ok, err = ns.Profiles.SetItem(itemID, qty or 1)
+			local targetQty = math.floor(tonumber(qty) or 1)
+			local ok, err = ns.Profiles.SetItem(itemID, targetQty)
 			if ok then
 				local name = ns.Compat.GetItemDisplayInfo(itemID)
-				ns:Print(string.format("Agregado: %s x%d", tostring(name), tonumber(qty) or 1))
+				if targetQty <= 0 then
+					ns:Print(ns.Locale.Format("SLASH_ITEM_REMOVED", tostring(name)))
+				else
+					local displayQty = math.min(9999, targetQty)
+					ns:Print(ns.Locale.Format("SLASH_ITEM_ADDED", tostring(name), displayQty))
+				end
 			else
-				ns:Print(err or "No se pudo agregar el ítem.")
+				ns:Print(err or ns.L.SLASH_ITEM_ADD_ERROR)
 			end
 		end
 		return
@@ -239,46 +248,69 @@ local function HandleSlashCommand(msg)
 			local nameToSave = (tplName and tplName ~= "") and tplName or ns.Profiles.GetActiveProfileName()
 			local ok, err = ns.Profiles.SaveActiveToTemplate(nameToSave)
 			if ok then
-				ns:Print("Plantilla guardada: " .. tostring(nameToSave))
+				ns:Print(ns.Locale.Format("SLASH_TPL_SAVED", tostring(nameToSave)))
 			else
-				ns:Print(err or "No se pudo guardar la plantilla.")
+				ns:Print(err or ns.L.SLASH_TPL_SAVE_ERROR)
 			end
 		elseif sub == "load" and ns.Profiles then
 			if not tplName or tplName == "" then
-				ns:Print("Uso: /prep template load <nombre>")
+				ns:Print(ns.L.SLASH_TPL_LOAD_USAGE)
 				return
 			end
 			local ok, err = ns.Profiles.ImportTemplate(tplName, tplName)
 			if ok then
-				ns:Print("Plantilla cargada como perfil: " .. tostring(tplName))
+				ns:Print(ns.Locale.Format("SLASH_TPL_LOADED", tostring(tplName)))
 			else
-				ns:Print(err or "No se pudo cargar la plantilla.")
+				ns:Print(err or ns.L.SLASH_TPL_LOAD_ERROR)
 			end
 		elseif sub == "list" and ns.Profiles then
 			local list = ns.Profiles.ListTemplates()
 			if #list == 0 then
-				ns:Print("No hay plantillas compartidas guardadas.")
+				ns:Print(ns.L.SLASH_TPL_EMPTY)
 			else
-				ns:Print("Plantillas compartidas: " .. table.concat(list, ", "))
+				ns:Print(ns.Locale.Format("SLASH_TPL_LIST", table.concat(list, ", ")))
 			end
 		else
-			ns:Print("Uso: /prep template save [nombre] | load <nombre> | list")
+			ns:Print(ns.L.SLASH_TPL_USAGE)
 		end
 		return
 	end
 
 	if cmd == "preset" then
 		if ns.Compat and ns.Compat.InCombat() then
-			ns:Print("No puedes aplicar presets en combate.")
+			ns:Print(ns.L.COMBAT_PRESETS)
 			return
 		end
 		if ns.Profiles and ns.Profiles.ApplyClassPreset then
-			local roleArg = (rest and rest ~= "") and rest:upper() or nil
+			local trimmedRest = rest and rest:match("^%s*(.-)%s*$") or ""
+			local roleArg = (trimmedRest ~= "") and trimmedRest:upper() or nil
+			if roleArg and ns.ItemCatalog and ns.ItemCatalog.GetClassRoles then
+				local classFile = nil
+				if UnitClass then
+					local okClass, _, cf = pcall(UnitClass, "player")
+					if okClass then
+						classFile = cf
+					end
+				end
+				local roles = ns.ItemCatalog.GetClassRoles(classFile)
+				local valid = false
+				local validKeys = {}
+				for i = 1, #roles do
+					table.insert(validKeys, roles[i].key)
+					if roles[i].key == roleArg then
+						valid = true
+					end
+				end
+				if not valid then
+					ns:Print(ns.Locale.Format("SLASH_PRESET_INVALID_ROLE", roleArg, tostring(classFile or "?"), table.concat(validKeys, ", ")))
+					return
+				end
+			end
 			local added, classFile, lvl = ns.Profiles.ApplyClassPreset(roleArg, false)
 			if added and added > 0 then
-				ns:Print(string.format("Preset de %s (Niv. %d%s) aplicado (%d ítem(s)).", tostring(classFile or "clase"), tonumber(lvl) or 60, roleArg and (", " .. roleArg) or "", added))
+				ns:Print(ns.Locale.Format("SLASH_PRESET_APPLIED", tostring(classFile or "?"), tonumber(lvl) or 60, roleArg and (", " .. roleArg) or "", added))
 			else
-				ns:Print("Tu perfil ya incluye el preset recomendado para tu nivel y rol.")
+				ns:Print(ns.L.SLASH_PRESET_ALREADY)
 			end
 		end
 		return
@@ -288,24 +320,52 @@ local function HandleSlashCommand(msg)
 		if ns.Options and ns.Options.Open then
 			ns.Options.Open()
 		else
-			ns:Print("El panel de Opciones no está disponible.")
+			ns:Print(ns.L.SLASH_OPTIONS_UNAVAILABLE)
+		end
+		return
+	end
+
+	if cmd == "tutorial" or cmd == "guia" or cmd == "guide" then
+		if ns.Tutorial and ns.Tutorial.Start then
+			ns.Tutorial.Start(1)
+		else
+			ns:Print(ns.L.SLASH_TUTORIAL_UNAVAILABLE)
+		end
+		return
+	end
+
+	if cmd == "lang" or cmd == "idioma" then
+		if not (ns.Locale and ns.Locale.SetLanguage) then
+			return
+		end
+		local trimmedRest = rest and rest:match("^%s*(.-)%s*$") or ""
+		if trimmedRest == "" then
+			ns:Print(ns.Locale.Format("LANG_CHANGED", ns.Locale.GetActiveLocale()))
+			ns:Print(ns.L.LANG_USAGE)
+			return
+		end
+		local ok, activeLoc = ns.Locale.SetLanguage(trimmedRest)
+		if ok then
+			ns:Print(ns.Locale.Format("LANG_CHANGED", tostring(activeLoc or trimmedRest)))
+		else
+			ns:Print(ns.L.LANG_USAGE)
 		end
 		return
 	end
 
 	if cmd == "ah" then
 		local backend = ns.Auction and ns.Auction.GetBackend and ns.Auction.GetBackend() or "none"
-		local openStr = (ns.Auction and ns.Auction.isOpen) and "abierta" or "cerrada"
+		local openStr = (ns.Auction and ns.Auction.isOpen) and ns.L.SLASH_AH_OPEN or ns.L.SLASH_AH_CLOSED
 		local cached = ns.ItemCatalog and ns.ItemCatalog.GetCacheCount and ns.ItemCatalog.GetCacheCount() or 0
-		ns:Print(string.format("Subasta (AH): backend=%s, ventana=%s, caché=%d ítems", tostring(backend), openStr, cached))
+		ns:Print(ns.Locale.Format("SLASH_AH_STATUS", tostring(backend), openStr, cached))
 		return
 	end
 
-	if cmd == "indexah" then
+	if cmd == "indexah" or cmd == "learnah" then
 		if ns.ItemCatalog and ns.ItemCatalog.IndexAuctionHouse then
 			ns.ItemCatalog.IndexAuctionHouse()
 		else
-			ns:Print("El indexador de AH no está disponible.")
+			ns:Print(ns.L.SLASH_INDEXAH_UNAVAILABLE)
 		end
 		return
 	end
@@ -316,7 +376,7 @@ local function HandleSlashCommand(msg)
 			if ns.MinimapButton and ns.MinimapButton.UpdateVisibility then
 				ns.MinimapButton.UpdateVisibility()
 			end
-			ns:Print(ns.charDB.minimap.hide and "Botón de minimapa oculto." or "Botón de minimapa visible.")
+			ns:Print(ns.charDB.minimap.hide and ns.L.SLASH_MINIMAP_HIDDEN or ns.L.SLASH_MINIMAP_VISIBLE)
 		end
 		return
 	end
@@ -324,7 +384,7 @@ local function HandleSlashCommand(msg)
 	if cmd == "resetpos" then
 		if ns.UI and ns.UI.ResetPosition then
 			ns.UI.ResetPosition()
-			ns:Print("Posición de ventana restablecida.")
+			ns:Print(ns.L.SLASH_RESETPOS_DONE)
 		end
 		return
 	end
@@ -332,7 +392,7 @@ local function HandleSlashCommand(msg)
 	if cmd == "debug" then
 		if ns.db then
 			ns.db.debug = not ns.db.debug
-			ns:Print("Modo debug: " .. (ns.db.debug and "activado" or "desactivado"))
+			ns:Print(ns.Locale.Format("SLASH_DEBUG_STATE", ns.db.debug and ns.L.ON or ns.L.OFF))
 		end
 		return
 	end
@@ -345,11 +405,27 @@ eventFrame:RegisterEvent("ADDON_LOADED")
 eventFrame:RegisterEvent("PLAYER_LOGIN")
 eventFrame:SetScript("OnEvent", function(self, event, arg1)
 	if event == "ADDON_LOADED" and arg1 == addonName then
-		PrepCheckDB = ApplyDefaults(PrepCheckDB, DB_DEFAULTS)
-		PrepCheckCharDB = ApplyDefaults(PrepCheckCharDB, CHAR_DB_DEFAULTS)
+		BagCheckDB = ApplyDefaults(BagCheckDB, DB_DEFAULTS)
+		BagCheckCharDB = ApplyDefaults(BagCheckCharDB, CHAR_DB_DEFAULTS)
 
-		ns.db = PrepCheckDB
-		ns.charDB = PrepCheckCharDB
+		ns.db = BagCheckDB
+		ns.charDB = BagCheckCharDB
+
+		if (tonumber(ns.db.schemaVersion) or 0) < 4 then
+			if ns.db.checkWeaponEnchant == nil then
+				ns.db.checkWeaponEnchant = false
+			end
+			ns.db.schemaVersion = 4
+		end
+
+		if not ns.charDB.profilesInitialized and not next(ns.charDB.profiles) then
+			ns.charDB.profiles = {
+				Mazmorra = { items = {} },
+				Raid = { items = {} },
+				Farmeo = { items = {} },
+			}
+		end
+		ns.charDB.profilesInitialized = true
 
 		-- Garantiza al menos un perfil válido.
 		if not next(ns.charDB.profiles) then
@@ -359,15 +435,17 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1)
 			ns.charDB.activeProfile = next(ns.charDB.profiles)
 		end
 
-		SLASH_PREPCHECK1 = "/prep"
-		SLASH_PREPCHECK2 = "/prepcheck"
-		SlashCmdList.PREPCHECK = HandleSlashCommand
+		SLASH_BAGCHECK1 = "/bagcheck"
+		SLASH_BAGCHECK2 = "/bc"
+		SLASH_BAGCHECK3 = "/prep"
+		SLASH_BAGCHECK4 = "/prepcheck"
+		SlashCmdList.BAGCHECK = HandleSlashCommand
 
 		self:UnregisterEvent("ADDON_LOADED")
 		ns:Debug("ADDON_LOADED inicializado (v" .. ns.VERSION .. ")")
 	elseif event == "PLAYER_LOGIN" then
 		self:UnregisterEvent("PLAYER_LOGIN")
-		ns:TriggerCallback("PREPCHECK_READY")
+		ns:TriggerCallback("BAGCHECK_READY")
 		ns:Debug("PLAYER_LOGIN listo")
 	end
 end)

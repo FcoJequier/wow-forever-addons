@@ -10,9 +10,9 @@ Thank you for your interest in contributing! This repository hosts open-source a
 
 ## Local Development & Testing
 1. Fork and clone the repository.
-2. Deploy an addon to your local WoW: Forever client using a Junction (falls back to clean copy):
+2. Deploy an addon (for example `addons/BagCheck`) to your local WoW: Forever client using a Junction (falls back to clean copy):
    ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts/Deploy-Addon.ps1 -AddonName PrepCheck
+   powershell -ExecutionPolicy Bypass -File scripts/Deploy-Addon.ps1 -AddonName BagCheck
    ```
 3. Inside WoW: Forever, enable Lua errors and reload:
    ```text
@@ -21,7 +21,7 @@ Thank you for your interest in contributing! This repository hosts open-source a
    ```
 4. To build a clean CurseForge-ready `.zip` locally under `dist/`:
    ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts/Package-Addon.ps1 -AddonName PrepCheck
+   powershell -ExecutionPolicy Bypass -File scripts/Package-Addon.ps1 -AddonName BagCheck
    ```
 
 ## Coding Guidelines
@@ -29,7 +29,7 @@ Thank you for your interest in contributing! This repository hosts open-source a
 - **No global leaks (`_G`):** share state across files inside an addon using `local addonName, ns = ...`.
 - **Combat safety:** respect `InCombatLockdown()` and avoid tainting protected Blizzard frames.
 - **ToS compliance:** no unattended automation; purchases, crafting, and bank moves must always be explicitly triggered by the user.
-- **CurseForge compatibility:** keep `.toc` metadata, `CHANGELOG.md`, and `.pkgmeta` accurate.
+- **CurseForge compatibility:** keep `.toc` metadata, `CHANGELOG.md`, and `.pkgmeta` accurate (release tags follow `bagcheck-v*` for `addons/BagCheck`).
 
 ## Pull Request Process
 - Keep PRs focused and small (one fix or feature per PR).

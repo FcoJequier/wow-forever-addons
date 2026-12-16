@@ -12,11 +12,53 @@ local function UpdatePosition()
 	end
 	local angle = (ns.charDB and ns.charDB.minimap and tonumber(ns.charDB.minimap.angle)) or 220
 	local rad = math.rad(angle)
-	local radius = 80
-	local x = math.cos(rad) * radius
-	local y = math.sin(rad) * radius
+	local w = (Minimap.GetWidth and Minimap:GetWidth()) or 140
+	local h = (Minimap.GetHeight and Minimap:GetHeight()) or 140
+	local rx = (w / 2) + 5
+	local ry = (h / 2) + 5
+	local x = math.cos(rad) * rx
+	local y = math.sin(rad) * ry
+	if GetMinimapShape and GetMinimapShape() == "SQUARE" then
+		x = math.max(-rx, math.min(rx, x * 1.41421356))
+		y = math.max(-ry, math.min(ry, y * 1.41421356))
+	end
 	button:ClearAllPoints()
 	button:SetPoint("CENTER", Minimap, "CENTER", x, y)
+end
+
+local function ShowTooltip(self)
+	if not GameTooltip then
+		return
+	end
+	GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+	GameTooltip:AddLine("BagCheck |cff88ccffv" .. ns.VERSION .. "|r")
+	if ns.Profiles and ns.Profiles.EvaluateChecklist then
+		local summary = ns.Profiles.EvaluateChecklist()
+		GameTooltip:AddDoubleLine(ns.L.MM_TT_PROFILE, summary.profileName, 0.8, 0.8, 0.8, 1, 1, 1)
+		local listColor = (summary.missingTotal == 0) and "|cff44ee44" or "|cffffaa33"
+		GameTooltip:AddDoubleLine(
+			ns.L.MM_TT_READY,
+			string.format("%s%d / %d|r", listColor, summary.readyCount, summary.totalCount),
+			0.8, 0.8, 0.8, 1, 1, 1
+		)
+		local durColor = summary.durabilityOk and "|cff44ee44" or "|cffff5555"
+		GameTooltip:AddDoubleLine(
+			ns.L.MM_TT_DURABILITY,
+			string.format("%s%d%%|r", durColor, summary.durabilityPct),
+			0.8, 0.8, 0.8, 1, 1, 1
+		)
+		local bagColor = summary.freeSlotsOk and "|cff44ee44" or "|cffffaa33"
+		GameTooltip:AddDoubleLine(
+			ns.L.MM_TT_FREE_BAGS,
+			string.format("%s%d|r", bagColor, summary.freeSlots),
+			0.8, 0.8, 0.8, 1, 1, 1
+		)
+	end
+	GameTooltip:AddLine(" ")
+	GameTooltip:AddLine(ns.L.MM_TT_LEFT, 0.7, 0.9, 1)
+	GameTooltip:AddLine(ns.L.MM_TT_RIGHT, 0.7, 0.9, 1)
+	GameTooltip:AddLine(ns.L.MM_TT_DRAG, 0.7, 0.9, 1)
+	GameTooltip:Show()
 end
 
 local function CreateMinimapButton()
@@ -24,7 +66,7 @@ local function CreateMinimapButton()
 		return
 	end
 
-	button = CreateFrame("Button", "PrepCheckMinimapButton", Minimap)
+	button = CreateFrame("Button", "BagCheckMinimapButton", Minimap)
 	button:SetSize(31, 31)
 	button:SetFrameStrata("MEDIUM")
 	button:SetFrameLevel(8)
@@ -40,17 +82,18 @@ local function CreateMinimapButton()
 	local bg = button:CreateTexture(nil, "BACKGROUND")
 	bg:SetSize(20, 20)
 	bg:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
-	bg:SetPoint("CENTER")
+	bg:SetPoint("CENTER", button, "CENTER", 0, 1)
 
 	local icon = button:CreateTexture(nil, "ARTWORK")
 	icon:SetSize(20, 20)
-	icon:SetTexture(133633) -- INV_Misc_Bag_08
-	icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-	icon:SetPoint("CENTER")
+	icon:SetTexture("Interface\\AddOns\\BagCheck\\Media\\minimap_icon")
+	icon:SetTexCoord(0, 1, 0, 1)
+	icon:ClearAllPoints()
+	icon:SetPoint("CENTER", button, "CENTER", 0, 1)
 	button.icon = icon
 
 	local dot = button:CreateTexture(nil, "OVERLAY", nil, 2)
-	dot:SetSize(8, 8)
+	dot:SetSize(7, 7)
 	dot:SetPoint("BOTTOMRIGHT", -4, 4)
 	dot:SetColorTexture(0.2, 0.9, 0.2, 1)
 	button.statusDot = dot
@@ -66,7 +109,8 @@ local function CreateMinimapButton()
 			local scale = Minimap:GetEffectiveScale()
 			if scale and scale > 0 and mx and my then
 				local angle = math.deg(math.atan2((cy / scale) - my, (cx / scale) - mx))
-				if ns.charDB and ns.charDB.minimap then
+				if ns.charDB then
+					ns.charDB.minimap = ns.charDB.minimap or { angle = 220, hide = false }
 					ns.charDB.minimap.angle = angle
 				end
 				UpdatePosition()
@@ -79,14 +123,22 @@ local function CreateMinimapButton()
 		self:SetScript("OnUpdate", nil)
 	end)
 
-	button:SetScript("OnClick", function(_, mouseButton)
+	button:SetScript("OnHide", function(self)
+		isDragging = false
+		self:SetScript("OnUpdate", nil)
+	end)
+
+	button:SetScript("OnClick", function(self, mouseButton)
 		if isDragging then
 			return
 		end
 		if mouseButton == "RightButton" then
 			if ns.Profiles and ns.Profiles.CycleProfile then
 				local nextProfile = ns.Profiles.CycleProfile(1)
-				ns:Print("Perfil activo: " .. tostring(nextProfile))
+				ns:Print(ns.Locale.Format("MM_PROFILE_CHANGED", tostring(nextProfile)))
+				if GameTooltip and GameTooltip:IsOwned(self) then
+					ShowTooltip(self)
+				end
 			end
 		else
 			if ns.UI and ns.UI.Toggle then
@@ -95,44 +147,17 @@ local function CreateMinimapButton()
 		end
 	end)
 
-	button:SetScript("OnEnter", function(self)
-		if not GameTooltip then
-			return
-		end
-		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-		GameTooltip:AddLine("PrepCheck |cff88ccffv" .. ns.VERSION .. "|r")
-		if ns.Profiles and ns.Profiles.EvaluateChecklist then
-			local summary = ns.Profiles.EvaluateChecklist()
-			GameTooltip:AddDoubleLine("Perfil:", summary.profileName, 0.8, 0.8, 0.8, 1, 1, 1)
-			local listColor = (summary.missingTotal == 0) and "|cff44ee44" or "|cffffaa33"
-			GameTooltip:AddDoubleLine(
-				"Ítems listos:",
-				string.format("%s%d / %d|r", listColor, summary.readyCount, summary.totalCount),
-				0.8, 0.8, 0.8, 1, 1, 1
-			)
-			local durColor = summary.durabilityOk and "|cff44ee44" or "|cffff5555"
-			GameTooltip:AddDoubleLine(
-				"Durabilidad:",
-				string.format("%s%d%%|r", durColor, summary.durabilityPct),
-				0.8, 0.8, 0.8, 1, 1, 1
-			)
-			local bagColor = summary.freeSlotsOk and "|cff44ee44" or "|cffffaa33"
-			GameTooltip:AddDoubleLine(
-				"Bolsas libres:",
-				string.format("%s%d|r", bagColor, summary.freeSlots),
-				0.8, 0.8, 0.8, 1, 1, 1
-			)
-		end
-		GameTooltip:AddLine(" ")
-		GameTooltip:AddLine("|cffffffffClic izq.:|r Abrir / cerrar checklist", 0.7, 0.9, 1)
-		GameTooltip:AddLine("|cffffffffClic der.:|r Cambiar perfil", 0.7, 0.9, 1)
-		GameTooltip:AddLine("|cffffffffArrastrar:|r Mover botón", 0.7, 0.9, 1)
-		GameTooltip:Show()
-	end)
+	button:SetScript("OnEnter", ShowTooltip)
 
 	button:SetScript("OnLeave", function()
 		if GameTooltip then
 			GameTooltip:Hide()
+		end
+	end)
+
+	pcall(function()
+		if Minimap and Minimap.HookScript then
+			Minimap:HookScript("OnSizeChanged", UpdatePosition)
 		end
 	end)
 
@@ -167,10 +192,19 @@ function MinimapButton.Refresh()
 	MinimapButton.UpdateVisibility()
 end
 
-ns:RegisterCallback("PREPCHECK_READY", function()
+ns:RegisterCallback("BAGCHECK_READY", function()
 	CreateMinimapButton()
 	MinimapButton.Refresh()
+	if C_Timer and C_Timer.After then
+		C_Timer.After(0.5, UpdatePosition)
+	end
 end)
 
-ns:RegisterCallback("PREPCHECK_DATA_CHANGED", MinimapButton.Refresh)
-ns:RegisterCallback("PREPCHECK_STATE_UPDATED", MinimapButton.Refresh)
+ns:RegisterCallback("BAGCHECK_DATA_CHANGED", MinimapButton.Refresh)
+ns:RegisterCallback("BAGCHECK_STATE_UPDATED", MinimapButton.Refresh)
+ns:RegisterCallback("BAGCHECK_LOCALE_CHANGED", function()
+	MinimapButton.Refresh()
+	if button and GameTooltip and GameTooltip:IsOwned(button) then
+		ShowTooltip(button)
+	end
+end)

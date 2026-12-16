@@ -1,9 +1,9 @@
-name: Release PrepCheck
+name: Release BagCheck
 
 on:
   push:
     tags:
-      - 'prepcheck-v*'
+      - 'bagcheck-v*'
   workflow_dispatch:
 
 permissions:
@@ -19,12 +19,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Package PrepCheck with BigWigsMods/packager
+      - name: Package BagCheck with BigWigsMods/packager
         uses: BigWigsMods/packager@v2
         with:
           # -g classic evita fallos si el cliente usa un Interface custom (16001 en WoW: Forever).
           # -t apunta al subdirectorio del addon dentro del monorepo.
-          args: -g classic -t addons/PrepCheck
+          args: -g classic -t addons/BagCheck
         env:
           # Configura CF_API_KEY en GitHub -> Settings -> Secrets and variables -> Actions
           # una vez obtenido el Project ID en CurseForge y agregado ## X-Curse-Project-ID al .toc.

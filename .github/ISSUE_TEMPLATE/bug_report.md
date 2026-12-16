@@ -6,7 +6,7 @@ labels: bug
 ---
 
 ## Addon & Environment
-- **Addon:** (e.g. `BagCheck / PrepCheck` or `EnchantQueue`)
+- **Addon:** (e.g. `BagCheck` or `EnchantQueue`)
 - **Addon Version:** (e.g. `0.3.4`)
 - **WoW: Forever Build:** (e.g. `1.60.1`)
 

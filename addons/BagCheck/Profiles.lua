@@ -19,6 +19,16 @@ local function EnsureCharProfiles()
 	return ns.charDB.profiles
 end
 
+local function EnsureMailCounts()
+	if not ns.charDB then
+		return {}
+	end
+	if type(ns.charDB.mailCounts) ~= "table" then
+		ns.charDB.mailCounts = {}
+	end
+	return ns.charDB.mailCounts
+end
+
 local function Trim(str)
 	if type(str) ~= "string" then
 		return ""
@@ -68,44 +78,53 @@ function Profiles.ListProfileNames()
 end
 
 function Profiles.SelectProfile(name)
+	if not ns.charDB then
+		return false, ns.L.ERR_DB_NOT_INIT
+	end
 	local clean = Trim(name)
 	if clean == "" then
-		return false, "Nombre de perfil inválido."
+		return false, ns.L.ERR_PROFILE_INVALID_NAME
 	end
 	local profiles = EnsureCharProfiles()
 	if not profiles[clean] then
-		return false, "No existe el perfil '" .. clean .. "'."
+		return false, ns.Locale.Format("ERR_PROFILE_NOT_FOUND", clean)
 	end
 	ns.charDB.activeProfile = clean
-	ns:TriggerCallback("PREPCHECK_DATA_CHANGED")
+	ns:TriggerCallback("BAGCHECK_DATA_CHANGED")
 	return true, nil
 end
 
 function Profiles.CreateProfile(name)
+	if not ns.charDB then
+		return false, ns.L.ERR_DB_NOT_INIT
+	end
 	local clean = Trim(name)
 	if clean == "" then
-		return false, "Ingresa un nombre válido."
+		return false, ns.L.ERR_PROFILE_ENTER_VALID_NAME
 	end
 	local profiles = EnsureCharProfiles()
 	if profiles[clean] then
 		ns.charDB.activeProfile = clean
-		ns:TriggerCallback("PREPCHECK_DATA_CHANGED")
+		ns:TriggerCallback("BAGCHECK_DATA_CHANGED")
 		return true, nil
 	end
 	profiles[clean] = { items = {} }
 	ns.charDB.activeProfile = clean
-	ns:TriggerCallback("PREPCHECK_DATA_CHANGED")
+	ns:TriggerCallback("BAGCHECK_DATA_CHANGED")
 	return true, nil
 end
 
 function Profiles.DeleteProfile(name)
+	if not ns.charDB then
+		return false, ns.L.ERR_DB_NOT_INIT
+	end
 	local profiles = EnsureCharProfiles()
 	local target = Trim(name)
 	if target == "" then
 		target = Profiles.GetActiveProfileName()
 	end
 	if not profiles[target] then
-		return false, "El perfil no existe."
+		return false, ns.L.ERR_PROFILE_DOES_NOT_EXIST
 	end
 
 	local count = 0
@@ -113,7 +132,7 @@ function Profiles.DeleteProfile(name)
 		count = count + 1
 	end
 	if count <= 1 then
-		return false, "Debe existir al menos un perfil."
+		return false, ns.L.ERR_PROFILE_MIN_ONE
 	end
 
 	profiles[target] = nil
@@ -121,11 +140,14 @@ function Profiles.DeleteProfile(name)
 		local names = Profiles.ListProfileNames()
 		ns.charDB.activeProfile = names[1]
 	end
-	ns:TriggerCallback("PREPCHECK_DATA_CHANGED")
+	ns:TriggerCallback("BAGCHECK_DATA_CHANGED")
 	return true, nil
 end
 
 function Profiles.CycleProfile(step)
+	if not ns.charDB then
+		return false, ns.L.ERR_DB_NOT_INIT
+	end
 	local names = Profiles.ListProfileNames()
 	if #names <= 1 then
 		return Profiles.GetActiveProfileName()
@@ -141,42 +163,48 @@ function Profiles.CycleProfile(step)
 	local delta = (step and step < 0) and -1 or 1
 	local nextIdx = ((idx - 1 + delta) % #names) + 1
 	ns.charDB.activeProfile = names[nextIdx]
-	ns:TriggerCallback("PREPCHECK_DATA_CHANGED")
+	ns:TriggerCallback("BAGCHECK_DATA_CHANGED")
 	return ns.charDB.activeProfile
 end
 
 function Profiles.SetItem(itemID, qty)
 	local id = tonumber(itemID)
+	id = id and math.floor(id)
 	local targetQty = math.floor(tonumber(qty) or 0)
 	if not id or id <= 0 then
-		return false, "ItemID inválido."
+		return false, ns.L.ERR_INVALID_ITEM_ID
 	end
 	if targetQty <= 0 then
 		return Profiles.RemoveItem(id)
 	end
 	local profile = Profiles.GetActiveProfile()
 	profile.items[id] = math.min(9999, targetQty)
-	ns:TriggerCallback("PREPCHECK_DATA_CHANGED")
+	ns:TriggerCallback("BAGCHECK_DATA_CHANGED")
 	return true, nil
 end
 
 function Profiles.RemoveItem(itemID)
 	local id = tonumber(itemID)
-	if not id then
-		return false, "ItemID inválido."
+	id = id and math.floor(id)
+	if not id or id <= 0 then
+		return false, ns.L.ERR_INVALID_ITEM_ID
 	end
 	local profile = Profiles.GetActiveProfile()
 	profile.items[id] = nil
-	ns:TriggerCallback("PREPCHECK_DATA_CHANGED")
+	ns:TriggerCallback("BAGCHECK_DATA_CHANGED")
 	return true, nil
 end
 
 function Profiles.AdjustItem(itemID, delta)
 	local id = tonumber(itemID)
-	if not id then
+	id = id and math.floor(id)
+	if not id or id <= 0 then
 		return false
 	end
 	local profile = Profiles.GetActiveProfile()
+	if profile.items[id] == nil then
+		return false
+	end
 	local current = tonumber(profile.items[id]) or 0
 	local nextVal = current + (tonumber(delta) or 0)
 	if nextVal < 1 then
@@ -185,7 +213,7 @@ function Profiles.AdjustItem(itemID, delta)
 		nextVal = 9999
 	end
 	profile.items[id] = nextVal
-	ns:TriggerCallback("PREPCHECK_DATA_CHANGED")
+	ns:TriggerCallback("BAGCHECK_DATA_CHANGED")
 	return true
 end
 
@@ -195,7 +223,7 @@ function Profiles.SaveActiveToTemplate(name)
 		clean = Profiles.GetActiveProfileName()
 	end
 	if not ns.db then
-		return false, "Base de datos no inicializada."
+		return false, ns.L.ERR_DB_NOT_INIT
 	end
 	ns.db.sharedTemplates = ns.db.sharedTemplates or {}
 	local active = Profiles.GetActiveProfile()
@@ -204,12 +232,15 @@ function Profiles.SaveActiveToTemplate(name)
 end
 
 function Profiles.ImportTemplate(name, targetProfileName)
+	if not ns.charDB then
+		return false, ns.L.ERR_DB_NOT_INIT
+	end
 	if not (ns.db and ns.db.sharedTemplates) then
-		return false, "No hay plantillas compartidas."
+		return false, ns.L.ERR_NO_SHARED_TEMPLATES
 	end
 	local tpl = ns.db.sharedTemplates[name]
 	if type(tpl) ~= "table" then
-		return false, "Plantilla no encontrada."
+		return false, ns.L.ERR_TEMPLATE_NOT_FOUND
 	end
 	local destName = Trim(targetProfileName)
 	if destName == "" then
@@ -218,7 +249,7 @@ function Profiles.ImportTemplate(name, targetProfileName)
 	local profiles = EnsureCharProfiles()
 	profiles[destName] = { items = CopyTableShallow(tpl) }
 	ns.charDB.activeProfile = destName
-	ns:TriggerCallback("PREPCHECK_DATA_CHANGED")
+	ns:TriggerCallback("BAGCHECK_DATA_CHANGED")
 	return true, nil
 end
 
@@ -276,8 +307,56 @@ function Profiles.ApplyClassPreset(roleKey, replaceExisting)
 		end
 	end
 
-	ns:TriggerCallback("PREPCHECK_DATA_CHANGED")
+	ns:TriggerCallback("BAGCHECK_DATA_CHANGED")
 	return addedCount, classFile, playerLevel
+end
+
+--- Retorna la cantidad pendiente en el buzón para un itemID.
+function Profiles.GetMailCount(itemID)
+	local id = tonumber(itemID)
+	id = id and math.floor(id)
+	if not id or id <= 0 then
+		return 0
+	end
+	local counts = EnsureMailCounts()
+	return math.max(0, math.floor(tonumber(counts[id]) or 0))
+end
+
+--- Registra unidades compradas en subasta como pendientes de recoger en el buzón.
+function Profiles.RecordPurchasedMail(itemID, qty)
+	local id = tonumber(itemID)
+	id = id and math.floor(id)
+	local addQty = math.floor(tonumber(qty) or 0)
+	if not id or id <= 0 or addQty <= 0 then
+		return 0
+	end
+	if not ns.charDB then
+		return 0
+	end
+	local counts = EnsureMailCounts()
+	counts[id] = math.max(0, math.floor(tonumber(counts[id]) or 0)) + addQty
+	ns:TriggerCallback("BAGCHECK_DATA_CHANGED")
+	return counts[id]
+end
+
+--- Reemplaza los conteos de correo con un mapa sanitizado leído del buzón abierto.
+function Profiles.SyncMailbox(countsByItemID)
+	local clean = {}
+	if type(countsByItemID) == "table" then
+		for rawID, rawTotal in pairs(countsByItemID) do
+			local id = tonumber(rawID)
+			id = id and math.floor(id)
+			local total = math.floor(tonumber(rawTotal) or 0)
+			if id and id > 0 and total > 0 then
+				clean[id] = (clean[id] or 0) + total
+			end
+		end
+	end
+	if ns.charDB then
+		ns.charDB.mailCounts = clean
+	end
+	ns:TriggerCallback("BAGCHECK_DATA_CHANGED")
+	return clean
 end
 
 --- Evalúa todos los ítems del perfil activo junto con durabilidad y espacios libres.
@@ -287,6 +366,8 @@ function Profiles.EvaluateChecklist()
 	local readyCount = 0
 	local totalCount = 0
 	local missingTotal = 0
+	local ahMissingTotal = 0
+	local mailPendingTotal = 0
 
 	for rawID, rawTarget in pairs(profile.items) do
 		local itemID = tonumber(rawID)
@@ -295,14 +376,26 @@ function Profiles.EvaluateChecklist()
 			local name, icon, link, _, quality = ns.Compat.GetItemDisplayInfo(itemID)
 			local bagCount = ns.Compat.GetBagItemCount(itemID)
 			local bankCount = ns.Compat.GetBankItemCount(itemID)
+			local mailCount = Profiles.GetMailCount(itemID)
 			local missing = math.max(0, target - bagCount)
+			local ahMissing = math.max(0, target - bagCount - mailCount)
+			local inMail = (missing > 0 and ahMissing == 0 and mailCount > 0)
 			local status = "ok"
-			if missing > 0 then
-				status = (bagCount > 0) and "low" or "missing"
-				missingTotal = missingTotal + missing
-			else
+			if bagCount >= target then
+				status = "ok"
 				readyCount = readyCount + 1
+			elseif inMail then
+				status = "mail"
+			elseif bagCount > 0 or mailCount > 0 then
+				status = "low"
+			else
+				status = "missing"
 			end
+			if missing > 0 then
+				missingTotal = missingTotal + missing
+			end
+			ahMissingTotal = ahMissingTotal + ahMissing
+			mailPendingTotal = mailPendingTotal + (missing - ahMissing)
 			totalCount = totalCount + 1
 
 			table.insert(items, {
@@ -313,8 +406,11 @@ function Profiles.EvaluateChecklist()
 				quality = quality or 1,
 				bagCount = bagCount,
 				bankCount = bankCount,
+				mailCount = mailCount,
 				target = target,
 				missing = missing,
+				ahMissing = ahMissing,
+				inMail = inMail,
 				status = status,
 			})
 		end
@@ -349,6 +445,8 @@ function Profiles.EvaluateChecklist()
 		readyCount = readyCount,
 		totalCount = totalCount,
 		missingTotal = missingTotal,
+		ahMissingTotal = ahMissingTotal,
+		mailPendingTotal = mailPendingTotal,
 		durabilityPct = durabilityPct,
 		durabilityOk = durabilityOk,
 		freeSlots = freeSlots,

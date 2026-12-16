@@ -96,6 +96,7 @@ local CATALOG = {
 	{ id = 1708,  name = "Sweet Nectar",                    es = "Néctar dulce",                          cat = "Comida y Bebida" },
 	{ id = 1645,  name = "Moonberry Juice",                 es = "Zumo de baya lunar",                    cat = "Comida y Bebida" },
 	{ id = 8766,  name = "Morning Glory Dew",               es = "Rocío de gloria de la mañana",          cat = "Comida y Bebida" },
+	{ id = 117,   name = "Tough Jerky",                     es = "Cecina dura",                           cat = "Comida y Bebida" },
 	{ id = 4540,  name = "Tough Hunk of Bread",             es = "Trozo de pan duro",                     cat = "Comida y Bebida" },
 	{ id = 2287,  name = "Haunch of Meat",                  es = "Cuarto trasero de carne",               cat = "Comida y Bebida" },
 	{ id = 3770,  name = "Mutton Chop",                     es = "Chuleta de cordero",                    cat = "Comida y Bebida" },
@@ -297,42 +298,220 @@ end
 
 local CLASS_ROLES = {
 	SHAMAN = {
-		{ key = "MELEE",  label = "Mejora (Melee)" },
-		{ key = "CASTER", label = "Elemental (Caster)" },
-		{ key = "HEALER", label = "Restauración (Healer)" },
+		{ key = "MELEE",  labelKey = "ROLE_SHAMAN_MELEE" },
+		{ key = "CASTER", labelKey = "ROLE_SHAMAN_CASTER" },
+		{ key = "HEALER", labelKey = "ROLE_SHAMAN_HEALER" },
 	},
 	WARRIOR = {
-		{ key = "MELEE", label = "DPS (Furia / Armas)" },
-		{ key = "TANK",  label = "Tanque (Protección)" },
+		{ key = "MELEE", labelKey = "ROLE_WARRIOR_MELEE" },
+		{ key = "TANK",  labelKey = "ROLE_WARRIOR_TANK" },
 	},
 	PALADIN = {
-		{ key = "MELEE",  label = "Reprensión (Melee)" },
-		{ key = "TANK",   label = "Protección (Tanque)" },
-		{ key = "HEALER", label = "Sagrado (Healer)" },
+		{ key = "MELEE",  labelKey = "ROLE_PALADIN_MELEE" },
+		{ key = "TANK",   labelKey = "ROLE_PALADIN_TANK" },
+		{ key = "HEALER", labelKey = "ROLE_PALADIN_HEALER" },
 	},
 	DRUID = {
-		{ key = "MELEE",  label = "Feral (Melee / Tanque)" },
-		{ key = "CASTER", label = "Equilibrio (Caster)" },
-		{ key = "HEALER", label = "Restauración (Healer)" },
+		{ key = "MELEE",  labelKey = "ROLE_FERAL" },
+		{ key = "CASTER", labelKey = "ROLE_DRUID_CASTER" },
+		{ key = "HEALER", labelKey = "ROLE_DRUID_HEALER" },
 	},
 	PRIEST = {
-		{ key = "HEALER", label = "Sagrado / Disciplina" },
-		{ key = "CASTER", label = "Sombras (DPS)" },
+		{ key = "HEALER", labelKey = "ROLE_PRIEST_HEALER" },
+		{ key = "CASTER", labelKey = "ROLE_PRIEST_CASTER" },
 	},
 	HUNTER = {
-		{ key = "RANGED", label = "Cazador (Arco)" },
-		{ key = "GUN",    label = "Cazador (Arma de fuego)" },
+		{ key = "RANGED", labelKey = "ROLE_RANGED" },
+		{ key = "GUN",    labelKey = "ROLE_GUN" },
 	},
 	ROGUE = {
-		{ key = "MELEE", label = "Pícaro (Venenos y DPS)" },
+		{ key = "MELEE", labelKey = "ROLE_ROGUE_MELEE" },
 	},
 	MAGE = {
-		{ key = "CASTER", label = "Mago (Caster)" },
+		{ key = "CASTER", labelKey = "ROLE_MAGE_CASTER" },
 	},
 	WARLOCK = {
-		{ key = "CASTER", label = "Brujo (Caster)" },
+		{ key = "CASTER", labelKey = "ROLE_WARLOCK_CASTER" },
 	},
 }
+
+local CATEGORY_LABEL_KEYS = {
+	["Pociones"] = "CAT_POTIONS",
+	["Potions"] = "CAT_POTIONS",
+	["Elixires"] = "CAT_ELIXIRS",
+	["Elixirs"] = "CAT_ELIXIRS",
+	["Frascos"] = "CAT_FLASKS",
+	["Flasks"] = "CAT_FLASKS",
+	["Comida"] = "CAT_FOOD",
+	["Food"] = "CAT_FOOD",
+	["Agua"] = "CAT_WATER",
+	["Water"] = "CAT_WATER",
+	["Comida y Bebida"] = "CAT_FOOD_DRINK",
+	["Food & Drink"] = "CAT_FOOD_DRINK",
+	["Vendas"] = "CAT_BANDAGES",
+	["Bandages"] = "CAT_BANDAGES",
+	["Venenos y Aceites"] = "CAT_WEAPON_BUFFS",
+	["Weapon Oils & Stones"] = "CAT_WEAPON_BUFFS",
+	["Pergaminos"] = "CAT_SCROLLS",
+	["Scrolls"] = "CAT_SCROLLS",
+	["Reactivos"] = "CAT_REAGENTS",
+	["Reagents"] = "CAT_REAGENTS",
+	["Munición"] = "CAT_AMMO",
+	["Ammo"] = "CAT_AMMO",
+	["Venenos"] = "CAT_POISONS",
+	["Poisons"] = "CAT_POISONS",
+	["Comercio"] = "CAT_TRADE_GOODS",
+	["Trade Goods"] = "CAT_TRADE_GOODS",
+	["Consumibles"] = "CAT_CONSUMABLES",
+	["Consumables"] = "CAT_CONSUMABLES",
+	["Varios"] = "CAT_MISC",
+	["Miscellaneous"] = "CAT_MISC",
+	["AH"] = "CAT_AH",
+	["Visto"] = "CAT_SEEN",
+	["Seen"] = "CAT_SEEN",
+	["Vendedor"] = "CAT_VENDOR",
+	["Vendor"] = "CAT_VENDOR",
+}
+
+local function GetLocalizedCategory(cat)
+	if type(cat) ~= "string" or cat == "" then
+		return ns.L.CAT_SEEN
+	end
+	local key = CATEGORY_LABEL_KEYS[cat]
+	if key and ns.L then
+		return ns.L[key]
+	end
+	return cat
+end
+
+local ITEM_MIN_LEVEL = {
+	-- Pociones de sanación / maná / ira / utilidad
+	[118]    = 1,  -- Minor Healing Potion
+	[858]    = 3,  -- Lesser Healing Potion
+	[929]    = 12, -- Healing Potion
+	[1710]   = 21, -- Greater Healing Potion
+	[3928]   = 35, -- Superior Healing Potion
+	[13446]  = 45, -- Major Healing Potion
+	[2455]   = 5,  -- Minor Mana Potion
+	[3385]   = 14, -- Lesser Mana Potion
+	[3827]   = 22, -- Mana Potion
+	[6149]   = 31, -- Greater Mana Potion
+	[13443]  = 41, -- Superior Mana Potion
+	[13444]  = 49, -- Major Mana Potion
+	[5631]   = 4,  -- Rage Potion
+	[5633]   = 25, -- Great Rage Potion
+	[13442]  = 46, -- Mighty Rage Potion
+	[7676]   = 20, -- Thistle Tea
+	[13455]  = 46, -- Greater Stoneshield Potion
+
+	-- Pociones de combate WoW: Forever (Frenzy / Spellblasting / Mender's)
+	[250938] = 5,  [250939] = 15, [250940] = 25, [250941] = 35, [250942] = 45, [250943] = 55,
+	[250932] = 5,  [250933] = 15, [250934] = 25, [250935] = 35, [250936] = 45, [250937] = 55,
+	[250944] = 5,  [250945] = 15, [250946] = 25, [250947] = 35, [250948] = 45, [250949] = 55,
+
+	-- Comida
+	[117]    = 1,  -- Tough Jerky
+	[4540]   = 1,  -- Tough Hunk of Bread
+	[2287]   = 5,  -- Haunch of Meat
+	[4541]   = 5,  -- Freshly Baked Bread
+	[3770]   = 15, -- Mutton Chop
+	[3771]   = 25, -- Wild Hog Shank
+	[4599]   = 35, -- Cured Ham Steak
+	[8952]   = 45, -- Roasted Quail
+	[6887]   = 35, -- Spotted Yellowtail
+	[12215]  = 35, -- Heavy Kodo Stew
+	[12216]  = 25, -- Spiced Chili Crab
+	[12217]  = 35, -- Dragonbreath Chili
+	[12218]  = 35, -- Monster Omelet
+	[13810]  = 45, -- Blessed Sunfruit
+	[13928]  = 45, -- Grilled Squid
+	[13931]  = 35, -- Nightfin Soup
+	[13934]  = 45, -- Mightfish Steak
+	[20452]  = 45, -- Smoked Desert Dumplings
+	[250071] = 45, -- Steaming Stag Steak (Forever)
+	[250072] = 45, -- Swiftstrike Steak (Forever)
+
+	-- Bebida
+	[159]    = 1,  -- Refreshing Spring Water
+	[1179]   = 5,  -- Ice Cold Milk
+	[1205]   = 15, -- Melon Juice
+	[1708]   = 25, -- Sweet Nectar
+	[1645]   = 35, -- Moonberry Juice
+	[8766]   = 45, -- Morning Glory Dew
+
+	-- Vendas (dependen de habilidad en Primeros Auxilios, no del nivel del personaje)
+	[1250]   = 1,  [1251]  = 1,  [2581]  = 1,  [3530]  = 1,  [3531]  = 1,
+	[6450]   = 1,  [6451]  = 1,  [8544]  = 1,  [8545]  = 1,  [14529] = 1,  [14530] = 1,
+
+	-- Piedras de afilar, contrapesos y aceites de arma
+	[2862]   = 1,  [2863]  = 1,  [2871]  = 15, [7964]  = 35, [12404] = 45,
+	[3239]   = 1,  [3240]  = 1,  [3241]  = 15, [7965]  = 35, [12643] = 45,
+	[20744]  = 5,  -- Minor Wizard Oil
+	[20746]  = 30, -- Lesser Wizard Oil
+	[20750]  = 45, -- Wizard Oil
+	[20749]  = 50, -- Brilliant Wizard Oil
+	[20745]  = 20, -- Minor Mana Oil (Req Lv 20 en Classic/Forever)
+	[20747]  = 40, -- Lesser Mana Oil
+	[20748]  = 50, -- Brilliant Mana Oil
+
+	-- Elixires de atributo y resistencia
+	[2454]   = 1,  [3391]   = 20, [9206]   = 40,                          -- Fuerza
+	[2457]   = 2,  [3390]   = 18, [8949]   = 27, [9187] = 38, [13452] = 47, -- Agilidad
+	[5997]   = 1,  [3389]   = 16, [8951]   = 37, [13445]  = 46,             -- Defensa
+	[2458]   = 2,  [3825]   = 25, [250334] = 45, [250335] = 55,             -- Entereza (Forever Req Lv 45/55)
+	[3383]   = 10, [250353] = 25, [9179]   = 37, [250354] = 45,             -- Sabiduría / Intelecto
+	[247754] = 10, [250342] = 25, [9155]   = 37, [13454]  = 47,             -- Arcano
+	[250330] = 5,  [250331] = 25, [250332] = 45, [250333] = 55,             -- Clérigo (Forever)
+	[250339] = 5,  [250340] = 25, [20007]  = 40, [250341] = 55,             -- Sangre de mago (Forever + Classic)
+	[6373]   = 18, [21546]  = 40, [9264]   = 40, [250343] = 55,             -- Poder elemental / Sombras / Naturaleza
+
+	-- Frascos (uso exclusivo de nivel máximo en presets)
+	[13510]  = 60, [13511]  = 60, [13512]  = 60, [13513]  = 60,
+	[274273] = 60, [274274] = 60, [274275] = 60, [274276] = 60,
+
+	-- Venenos y munición
+	[21927]  = 60, [20844]  = 60,
+	[2512]   = 1,  [2516]   = 1,
+	[2515]   = 10, [2519]   = 10,
+	[3030]   = 25, [3033]   = 25,
+	[11285]  = 40, [11284]  = 40,
+	[18042]  = 52, [15997]  = 52,
+
+	-- Reactivos de clase (emparejados con sus desbloqueos por nivel)
+	[17056]  = 12, -- Light Feather (Mago 12 / Sacerdote 34)
+	[17031]  = 20, -- Rune of Teleportation
+	[17034]  = 20, -- Maple Seed
+	[17058]  = 22, -- Fish Oil
+	[5140]   = 22, -- Flash Powder
+	[17057]  = 28, -- Shiny Fish Scales
+	[17030]  = 30, -- Ankh
+	[17033]  = 30, -- Symbol of Divinity
+	[5530]   = 34, -- Blinding Powder
+	[17032]  = 40, -- Rune of Portals
+	[17028]  = 48, -- Holy Candle
+	[5565]   = 50, -- Infernal Stone
+	[17021]  = 50, -- Wild Berries
+	[21177]  = 52, -- Symbol of Kings
+	[17029]  = 56, -- Sacred Candle
+	[17020]  = 56, -- Arcane Powder
+	[16583]  = 60, -- Demonic Figurine
+	[17026]  = 60, -- Wild Thornroot
+	[17038]  = 60, -- Ironwood Seed
+
+	-- Pergaminos
+	[2289]   = 15, [4426]   = 30, [10310]  = 45,
+	[1477]   = 15, [4425]   = 30, [10309]  = 45,
+	[2290]   = 15, [4419]   = 30, [10308]  = 45,
+}
+
+--- Retorna el nivel mínimo requerido conocido para un itemID en presets.
+function ItemCatalog.GetItemMinLevel(itemID)
+	local id = tonumber(itemID)
+	if not id then
+		return nil
+	end
+	return ITEM_MIN_LEVEL[math.floor(id)]
+end
 
 local function GetTierFromLevel(level)
 	local lvl = tonumber(level) or 60
@@ -346,43 +525,209 @@ local function GetTierFromLevel(level)
 	return 4
 end
 
-local function AddPresetItem(list, seen, itemID, qty)
+local function AddPresetItem(list, seen, itemID, qty, playerLevel)
 	if not itemID or not qty or qty <= 0 or seen[itemID] then
+		return
+	end
+	local lvl = tonumber(playerLevel) or 60
+	local staticMin = ITEM_MIN_LEVEL[itemID] or 0
+	if staticMin > lvl then
+		return
+	end
+	local liveMin = nil
+	if GetItemInfo then
+		local ok, _, _, _, _, itemMinLevel = pcall(GetItemInfo, itemID)
+		if ok and type(itemMinLevel) == "number" then
+			liveMin = itemMinLevel
+		end
+	end
+	if liveMin == nil and C_Item and C_Item.GetItemInfo then
+		local ok, _, _, _, _, itemMinLevel = pcall(C_Item.GetItemInfo, itemID)
+		if ok and type(itemMinLevel) == "number" then
+			liveMin = itemMinLevel
+		end
+	end
+	if liveMin and liveMin > lvl then
 		return
 	end
 	seen[itemID] = true
 	table.insert(list, { itemID = itemID, qty = qty })
 end
 
-local HEAL_POT_BY_TIER    = { 858,    929,    3928,   13446  }
-local MANA_POT_BY_TIER    = { 2455,   3385,   6149,   13444  }
-local RAGE_POT_BY_TIER    = { 5631,   5631,   5633,   13442  }
-local WATER_BY_TIER       = { 159,    1205,   1645,   8766   }
-local BANDAGE_BY_TIER     = { 1251,   3531,   8545,   14530  }
-local MELEE_FOOD_BY_TIER  = { 2287,   3770,   6887,   250071 } -- Steaming Stag Steak at T4
-local AGI_FOOD_BY_TIER    = { 2287,   3770,   6887,   250072 } -- Swiftstrike Steak at T4
-local CASTER_FOOD_BY_TIER = { 4540,   3771,   6887,   13931  }
-local SHARP_BY_TIER       = { 2862,   2871,   7964,   12404  }
-local WEIGHT_BY_TIER      = { 3239,   3241,   7965,   12643  }
-local WIZARD_OIL_BY_TIER  = { 20744,  20746,  20750,  20749  } -- Enchanting Wizard Oils (all 4 tiers)
-local MANA_OIL_BY_TIER    = { 20745,  20745,  20747,  20748  } -- Enchanting Mana Oils (all 4 tiers)
-local ARROW_BY_TIER       = { 2515,   3030,   11285,  18042  }
-local BULLET_BY_TIER      = { 2519,   3033,   11284,  15997  }
+local function SelectByLevel(lvl, entries)
+	for i = 1, #entries do
+		local entry = entries[i]
+		if lvl >= entry[1] then
+			return entry[2]
+		end
+	end
+	return nil
+end
 
-local STR_ELIXIR_BY_TIER    = { 2454,   3391,   3391,   9206   }
-local AGI_ELIXIR_BY_TIER    = { 3390,   8949,   9187,   13452  }
-local INT_ELIXIR_BY_TIER    = { 250353, 250354, 9179,   9179   } -- Lesser Int -> Int -> Greater Int
-local ARCANE_ELIXIR_BY_TIER = { 247754, 250342, 9155,   13454  } -- Minor -> Lesser -> Arcane -> Greater Arcane
-local CLERIC_ELIXIR_BY_TIER = { 250330, 250331, 250332, 250333 } -- Cleric's Elixir line (Forever)
-local MAGEBLOOD_BY_TIER     = { 250339, 250340, 250341, 20007  } -- Mageblood line (Forever + Classic)
-local FORT_ELIXIR_BY_TIER   = { 2458,   250334, 250335, 250335 } -- Minor -> Fortitude -> Greater Fortitude
-local DEF_ELIXIR_BY_TIER    = { 3389,   8951,   8951,   13445  }
-local FRENZY_POT_BY_TIER    = { 250938, 250940, 250941, 250943 } -- Frenzy Potion line (Forever)
-local SPELLBLAST_POT_BY_TIER= { 250932, 250934, 250935, 250937 } -- Spellblasting Potion line (Forever)
-local MENDER_POT_BY_TIER    = { 250944, 250946, 250947, 250949 } -- Mender's Potion line (Forever)
-local STR_SCROLL_BY_TIER    = { 2289,   2289,   4426,   10310  }
-local AGI_SCROLL_BY_TIER    = { 1477,   1477,   4425,   10309  }
-local INT_SCROLL_BY_TIER    = { 2290,   2290,   4419,   10308  }
+local BANDAGE_BY_TIER = { 1251, 3531, 8545, 14530 }
+
+local HEAL_POT_LEVELS = {
+	{ 45, 13446 }, -- Major Healing Potion
+	{ 35, 3928  }, -- Superior Healing Potion
+	{ 21, 1710  }, -- Greater Healing Potion
+	{ 12, 929   }, -- Healing Potion
+	{ 3,  858   }, -- Lesser Healing Potion
+	{ 1,  118   }, -- Minor Healing Potion
+}
+
+local MANA_POT_LEVELS = {
+	{ 49, 13444 }, -- Major Mana Potion
+	{ 41, 13443 }, -- Superior Mana Potion
+	{ 31, 6149  }, -- Greater Mana Potion
+	{ 22, 3827  }, -- Mana Potion
+	{ 14, 3385  }, -- Lesser Mana Potion
+	{ 5,  2455  }, -- Minor Mana Potion
+}
+
+local RAGE_POT_LEVELS = {
+	{ 46, 13442 }, -- Mighty Rage Potion
+	{ 25, 5633  }, -- Great Rage Potion
+	{ 4,  5631  }, -- Rage Potion
+}
+
+local WATER_LEVELS = {
+	{ 45, 8766 }, -- Morning Glory Dew
+	{ 35, 1645 }, -- Moonberry Juice
+	{ 25, 1708 }, -- Sweet Nectar
+	{ 15, 1205 }, -- Melon Juice
+	{ 5,  1179 }, -- Ice Cold Milk
+	{ 1,  159  }, -- Refreshing Spring Water
+}
+
+local MELEE_FOOD_LEVELS = {
+	{ 55, 250071 }, -- Steaming Stag Steak (Forever)
+	{ 35, 6887   }, -- Spotted Yellowtail
+	{ 25, 3771   }, -- Wild Hog Shank
+	{ 15, 3770   }, -- Mutton Chop
+	{ 5,  2287   }, -- Haunch of Meat
+	{ 1,  117    }, -- Tough Jerky
+}
+
+local AGI_FOOD_LEVELS = {
+	{ 55, 250072 }, -- Swiftstrike Steak (Forever)
+	{ 35, 6887   }, -- Spotted Yellowtail
+	{ 25, 3771   }, -- Wild Hog Shank
+	{ 15, 3770   }, -- Mutton Chop
+	{ 5,  2287   }, -- Haunch of Meat
+	{ 1,  117    }, -- Tough Jerky
+}
+
+local CASTER_FOOD_LEVELS = {
+	{ 50, 13931 }, -- Nightfin Soup
+	{ 35, 6887  }, -- Spotted Yellowtail
+	{ 25, 3771  }, -- Wild Hog Shank
+	{ 15, 3770  }, -- Mutton Chop
+	{ 5,  2287  }, -- Haunch of Meat
+	{ 1,  4540  }, -- Tough Hunk of Bread
+}
+
+local SHARP_LEVELS = {
+	{ 45, 12404 }, -- Dense Sharpening Stone
+	{ 35, 7964  }, -- Solid Sharpening Stone
+	{ 15, 2871  }, -- Heavy Sharpening Stone
+	{ 1,  2862  }, -- Rough Sharpening Stone
+}
+
+local WIZARD_OIL_LEVELS = {
+	{ 50, 20749 }, -- Brilliant Wizard Oil
+	{ 45, 20750 }, -- Wizard Oil
+	{ 30, 20746 }, -- Lesser Wizard Oil
+	{ 5,  20744 }, -- Minor Wizard Oil
+}
+
+local MANA_OIL_LEVELS = {
+	{ 50, 20748 }, -- Brilliant Mana Oil
+	{ 40, 20747 }, -- Lesser Mana Oil
+	{ 20, 20745 }, -- Minor Mana Oil
+}
+
+local ARROW_LEVELS = {
+	{ 52, 18042 }, -- Thorium Headed Arrow
+	{ 40, 11285 }, -- Jagged Arrow
+	{ 25, 3030  }, -- Razor Arrow
+	{ 10, 2515  }, -- Sharp Arrow
+	{ 1,  2512  }, -- Rough Arrow
+}
+
+local BULLET_LEVELS = {
+	{ 52, 15997 }, -- Thorium Shells
+	{ 40, 11284 }, -- Accurate Slugs
+	{ 25, 3033  }, -- Solid Shot
+	{ 10, 2519  }, -- Heavy Shot
+	{ 1,  2516  }, -- Light Shot
+}
+
+local STR_ELIXIR_LEVELS = {
+	{ 40, 9206 }, -- Elixir of Giants
+	{ 20, 3391 }, -- Elixir of Ogre's Strength
+	{ 1,  2454 }, -- Elixir of Lion's Strength
+}
+
+local AGI_ELIXIR_LEVELS = {
+	{ 47, 13452 }, -- Elixir of the Mongoose
+	{ 38, 9187  }, -- Elixir of Greater Agility
+	{ 27, 8949  }, -- Elixir of Agility
+	{ 18, 3390  }, -- Elixir of Lesser Agility
+	{ 2,  2457  }, -- Elixir of Minor Agility
+}
+
+local INT_ELIXIR_LEVELS = {
+	{ 37, 9179   }, -- Elixir of Greater Intellect
+	{ 25, 250353 }, -- Elixir of Lesser Intellect (Forever)
+	{ 10, 3383   }, -- Elixir of Wisdom
+}
+
+local ARCANE_ELIXIR_LEVELS = {
+	{ 47, 13454  }, -- Greater Arcane Elixir
+	{ 37, 9155   }, -- Arcane Elixir
+	{ 25, 250342 }, -- Lesser Arcane Elixir (Forever)
+	{ 10, 247754 }, -- Minor Arcane Elixir (Forever)
+}
+
+local CLERIC_ELIXIR_LEVELS = {
+	{ 55, 250333 }, -- Greater Cleric's Elixir
+	{ 45, 250332 }, -- Cleric's Elixir
+	{ 25, 250331 }, -- Lesser Cleric's Elixir
+	{ 5,  250330 }, -- Minor Cleric's Elixir
+}
+
+local MAGEBLOOD_LEVELS = {
+	{ 55, 250341 }, -- Greater Mageblood Elixir (Forever)
+	{ 40, 20007  }, -- Mageblood Potion
+	{ 25, 250340 }, -- Lesser Mageblood Elixir (Forever)
+	{ 5,  250339 }, -- Minor Mageblood Elixir (Forever)
+}
+
+local FORT_ELIXIR_LEVELS = {
+	{ 55, 250335 }, -- Elixir of Greater Fortitude (Forever)
+	{ 45, 250334 }, -- Elixir of Fortitude (Forever)
+	{ 25, 3825   }, -- Elixir of Fortitude
+	{ 2,  2458   }, -- Elixir of Minor Fortitude
+}
+
+local DEF_ELIXIR_LEVELS = {
+	{ 46, 13445 }, -- Elixir of Superior Defense
+	{ 37, 8951  }, -- Elixir of Greater Defense
+	{ 16, 3389  }, -- Elixir of Defense
+	{ 1,  5997  }, -- Elixir of Minor Defense
+}
+
+local FRENZY_POT_LEVELS = {
+	{ 55, 250943 }, { 45, 250942 }, { 35, 250941 }, { 25, 250940 }, { 15, 250939 }, { 5, 250938 },
+}
+
+local SPELLBLAST_POT_LEVELS = {
+	{ 55, 250937 }, { 45, 250936 }, { 35, 250935 }, { 25, 250934 }, { 15, 250933 }, { 5, 250932 },
+}
+
+local MENDER_POT_LEVELS = {
+	{ 55, 250949 }, { 45, 250948 }, { 35, 250947 }, { 25, 250946 }, { 15, 250945 }, { 5, 250944 },
+}
 
 --- Retorna los roles disponibles para la clase indicada.
 function ItemCatalog.GetClassRoles(classFile)
@@ -390,7 +735,9 @@ function ItemCatalog.GetClassRoles(classFile)
 	local roles = CLASS_ROLES[cf] or CLASS_ROLES.WARRIOR
 	local copy = {}
 	for i = 1, #roles do
-		copy[i] = { key = roles[i].key, label = roles[i].label }
+		local entry = roles[i]
+		local label = entry.labelKey and ns.L[entry.labelKey] or entry.key
+		copy[i] = { key = entry.key, label = label }
 	end
 	return copy
 end
@@ -402,6 +749,31 @@ local function Trim(str)
 	return str:match("^%s*(.-)%s*$") or ""
 end
 
+local ACCENT_MAP = {
+	["\195\161"] = "a", ["\195\129"] = "a", -- á, Á
+	["\195\169"] = "e", ["\195\137"] = "e", -- é, É
+	["\195\173"] = "i", ["\195\141"] = "i", -- í, Í
+	["\195\179"] = "o", ["\195\147"] = "o", -- ó, Ó
+	["\195\186"] = "u", ["\195\154"] = "u", -- ú, Ú
+	["\195\188"] = "u", ["\195\156"] = "u", -- ü, Ü
+	["\195\177"] = "n", ["\195\145"] = "n", -- ñ, Ñ
+}
+
+local function NormalizeText(str)
+	if type(str) ~= "string" or str == "" then
+		return ""
+	end
+	return str:gsub("\195[\128-\191]", ACCENT_MAP):lower()
+end
+
+local GENERIC_CATEGORIES = {
+	Visto = true,
+	Seen = true,
+	Vendedor = true,
+	Vendor = true,
+	AH = true,
+}
+
 local function IsValidItemName(name)
 	return type(name) == "string" and name ~= "" and name:sub(1, 6) ~= "Item #" and name ~= "Item desconocido"
 end
@@ -410,8 +782,8 @@ local function MatchQuery(candidate, q)
 	if type(candidate) ~= "string" or candidate == "" then
 		return false, false
 	end
-	local lower = candidate:lower()
-	local pos = lower:find(q, 1, true)
+	local normalized = NormalizeText(candidate)
+	local pos = normalized:find(q, 1, true)
 	if not pos then
 		return false, false
 	end
@@ -419,6 +791,9 @@ local function MatchQuery(candidate, q)
 end
 
 local function IsSpanishLocale()
+	if ns.Locale and ns.Locale.GetActiveLocale then
+		return ns.Locale.GetActiveLocale() == "esES"
+	end
 	if GetLocale then
 		local ok, loc = pcall(GetLocale)
 		if ok and type(loc) == "string" and loc:sub(1, 2) == "es" then
@@ -446,14 +821,27 @@ function ItemCatalog.LearnItem(itemID, name, category)
 	if type(ns.db.itemCache) ~= "table" then
 		ns.db.itemCache = {}
 	end
+
+	local incomingCat = (type(category) == "string" and category ~= "") and category or "Visto"
+	local curated = CATALOG_BY_ID[id]
+	local existing = ns.db.itemCache[id]
+	local existingCat = (type(existing) == "table" and type(existing.cat) == "string" and existing.cat ~= "") and existing.cat or nil
+
+	local finalCat = incomingCat
+	if curated and curated.cat and GENERIC_CATEGORIES[incomingCat] then
+		finalCat = curated.cat
+	elseif existingCat and (not GENERIC_CATEGORIES[existingCat]) and GENERIC_CATEGORIES[incomingCat] then
+		finalCat = existingCat
+	end
+
 	ns.db.itemCache[id] = {
 		name = name,
-		cat = (type(category) == "string" and category ~= "") and category or "Visto",
+		cat = finalCat,
 	}
 	return true
 end
 
---- Busca ítems por nombre (EN/ES/caché) o itemID numérico, priorizando prefijos y catálogo curado.
+--- Busca ítems por nombre (EN/ES/caché) o itemID numérico, priorizando coincidencia exacta por ID, prefijos y catálogo curado.
 function ItemCatalog.Search(query, limit)
 	local maxResults = tonumber(limit) or 8
 	if maxResults < 1 then
@@ -461,7 +849,8 @@ function ItemCatalog.Search(query, limit)
 	end
 	maxResults = math.floor(maxResults)
 
-	local q = Trim(query):lower()
+	local rawQuery = Trim(query)
+	local q = NormalizeText(rawQuery)
 	if q == "" then
 		return {}
 	end
@@ -478,11 +867,12 @@ function ItemCatalog.Search(query, limit)
 		local idStr = tostring(id)
 		local cached = itemCache and itemCache[id]
 		local cachedName = (type(cached) == "table") and cached.name or nil
+		local catLocalized = GetLocalizedCategory(entry.cat)
 
 		local matched = false
 		local isPrefix = false
 
-		local fields = { entry.name, entry.es, cachedName, idStr }
+		local fields = { entry.name, entry.es, cachedName, entry.cat, catLocalized, idStr }
 		for f = 1, #fields do
 			local m, p = MatchQuery(fields[f], q)
 			if m then
@@ -506,13 +896,15 @@ function ItemCatalog.Search(query, limit)
 			local displayName = IsValidItemName(apiName) and apiName
 				or (IsValidItemName(cachedName) and cachedName)
 				or (spanish and entry.es or entry.name)
+			local _, dispPrefix = MatchQuery(displayName, q)
 
 			table.insert(matches, {
 				itemID = id,
 				name = displayName,
-				category = entry.cat,
+				category = catLocalized,
 				icon = apiIcon or DEFAULT_ICON,
-				_isPrefix = isPrefix,
+				_exactID = (idStr == rawQuery),
+				_isPrefix = isPrefix or dispPrefix,
 				_sourceRank = 1,
 			})
 		end
@@ -525,9 +917,14 @@ function ItemCatalog.Search(query, limit)
 			if id and id > 0 then
 				id = math.floor(id)
 				if not seen[id] and type(info) == "table" and IsValidItemName(info.name) then
+					local idStr = tostring(id)
+					local rawCat = (type(info.cat) == "string" and info.cat ~= "") and info.cat or "Seen"
+					local catLocalized = GetLocalizedCategory(rawCat)
 					local mName, pName = MatchQuery(info.name, q)
-					local mID, pID = MatchQuery(tostring(id), q)
-					if mName or mID then
+					local mCat, pCat = MatchQuery(rawCat, q)
+					local mCatLoc, pCatLoc = MatchQuery(catLocalized, q)
+					local mID, pID = MatchQuery(idStr, q)
+					if mName or mID or mCat or mCatLoc then
 						seen[id] = true
 						local apiName, apiIcon
 						if ns.Compat and ns.Compat.GetItemDisplayInfo then
@@ -537,13 +934,15 @@ function ItemCatalog.Search(query, limit)
 							end
 						end
 						local displayName = IsValidItemName(apiName) and apiName or info.name
+						local _, dispPrefix = MatchQuery(displayName, q)
 
 						table.insert(matches, {
 							itemID = id,
 							name = displayName,
-							category = (type(info.cat) == "string" and info.cat ~= "") and info.cat or "Visto",
+							category = catLocalized,
 							icon = apiIcon or DEFAULT_ICON,
-							_isPrefix = pName or pID,
+							_exactID = (idStr == rawQuery),
+							_isPrefix = pName or pID or pCat or pCatLoc or dispPrefix,
 							_sourceRank = 2,
 						})
 					end
@@ -553,14 +952,17 @@ function ItemCatalog.Search(query, limit)
 	end
 
 	table.sort(matches, function(a, b)
+		if a._exactID ~= b._exactID then
+			return a._exactID
+		end
 		if a._isPrefix ~= b._isPrefix then
 			return a._isPrefix
 		end
 		if a._sourceRank ~= b._sourceRank then
 			return a._sourceRank < b._sourceRank
 		end
-		local nameA = (a.name or ""):lower()
-		local nameB = (b.name or ""):lower()
+		local nameA = NormalizeText(a.name or "")
+		local nameB = NormalizeText(b.name or "")
 		if nameA ~= nameB then
 			return nameA < nameB
 		end
@@ -584,129 +986,143 @@ end
 --- Retorna un preset completo escalado por nivel y rol para la clase indicada.
 function ItemCatalog.GetClassPreset(classFile, playerLevel, roleKey)
 	local cf = type(classFile) == "string" and classFile:upper() or "WARRIOR"
-	local lvl = tonumber(playerLevel) or 60
+	local lvl = math.max(1, math.floor(tonumber(playerLevel) or 60))
 	local tier = GetTierFromLevel(lvl)
 	local roles = CLASS_ROLES[cf] or CLASS_ROLES.WARRIOR
-	local role = (type(roleKey) == "string" and roleKey ~= "") and roleKey:upper() or roles[1].key
+	local requestedRole = (type(roleKey) == "string" and roleKey ~= "") and roleKey:upper() or nil
+	local role = roles[1].key
+	if requestedRole then
+		for i = 1, #roles do
+			if roles[i].key == requestedRole then
+				role = requestedRole
+				break
+			end
+		end
+	end
 
 	local list = {}
 	local seen = {}
 
 	-- 1. Poción de sanación y vendas (siempre útiles)
-	AddPresetItem(list, seen, HEAL_POT_BY_TIER[tier], 5)
-	AddPresetItem(list, seen, BANDAGE_BY_TIER[tier], 20)
+	AddPresetItem(list, seen, SelectByLevel(lvl, HEAL_POT_LEVELS), 5, lvl)
+	AddPresetItem(list, seen, BANDAGE_BY_TIER[tier], 20, lvl)
 
 	local usesMana = (cf ~= "WARRIOR" and cf ~= "ROGUE")
 	if usesMana then
-		AddPresetItem(list, seen, MANA_POT_BY_TIER[tier], (role == "HEALER") and 10 or 5)
-		AddPresetItem(list, seen, WATER_BY_TIER[tier], 20)
+		AddPresetItem(list, seen, SelectByLevel(lvl, MANA_POT_LEVELS), (role == "HEALER") and 10 or 5, lvl)
+		AddPresetItem(list, seen, SelectByLevel(lvl, WATER_LEVELS), 20, lvl)
 	elseif cf == "WARRIOR" then
-		AddPresetItem(list, seen, RAGE_POT_BY_TIER[tier], 5)
+		AddPresetItem(list, seen, SelectByLevel(lvl, RAGE_POT_LEVELS), 5, lvl)
 	elseif cf == "ROGUE" and lvl >= 20 then
-		AddPresetItem(list, seen, 7676, 10) -- Thistle Tea
+		AddPresetItem(list, seen, 7676, 10, lvl) -- Thistle Tea
 	end
 
 	-- 2. Comida, elixires y buff de arma según rol (sin conflictos de apilamiento ni sobrescritura)
 	if role == "MELEE" then
-		AddPresetItem(list, seen, MELEE_FOOD_BY_TIER[tier], 10)
-		AddPresetItem(list, seen, STR_ELIXIR_BY_TIER[tier], 3)
-		AddPresetItem(list, seen, AGI_ELIXIR_BY_TIER[tier], 3)
-		AddPresetItem(list, seen, FRENZY_POT_BY_TIER[tier], 5)
+		AddPresetItem(list, seen, SelectByLevel(lvl, MELEE_FOOD_LEVELS), 10, lvl)
+		AddPresetItem(list, seen, SelectByLevel(lvl, STR_ELIXIR_LEVELS), 3, lvl)
+		AddPresetItem(list, seen, SelectByLevel(lvl, AGI_ELIXIR_LEVELS), 3, lvl)
+		AddPresetItem(list, seen, SelectByLevel(lvl, FRENZY_POT_LEVELS), 5, lvl)
 		if cf == "SHAMAN" or cf == "PALADIN" then
-			AddPresetItem(list, seen, MAGEBLOOD_BY_TIER[tier], 2)
+			AddPresetItem(list, seen, SelectByLevel(lvl, MAGEBLOOD_LEVELS), 2, lvl)
 		end
 		if cf == "ROGUE" then
-			if lvl >= 20 then
-				AddPresetItem(list, seen, 21927, 5) -- Instant Poison VI
-				AddPresetItem(list, seen, 20844, 5) -- Deadly Poison V
+			if lvl >= 60 then
+				AddPresetItem(list, seen, 21927, 5, lvl) -- Instant Poison VI
+				AddPresetItem(list, seen, 20844, 5, lvl) -- Deadly Poison V
 			else
-				AddPresetItem(list, seen, SHARP_BY_TIER[tier], 5)
+				AddPresetItem(list, seen, SelectByLevel(lvl, SHARP_LEVELS), 5, lvl)
 			end
 		elseif cf == "WARRIOR" or cf == "PALADIN" then
-			AddPresetItem(list, seen, SHARP_BY_TIER[tier], 5)
+			AddPresetItem(list, seen, SelectByLevel(lvl, SHARP_LEVELS), 5, lvl)
 		end
 		-- Nota: se omiten Weightstones en Chamán Mejora (pisa imbuido de clase) y Druida Feral (no aplica en forma)
-		if lvl >= 58 then
-			AddPresetItem(list, seen, 274274, 1) -- Flask of Natural Aggression
+		if lvl >= 60 then
+			AddPresetItem(list, seen, 274274, 1, lvl) -- Flask of Natural Aggression
 		end
 	elseif role == "TANK" then
-		AddPresetItem(list, seen, MELEE_FOOD_BY_TIER[tier], 10)
-		AddPresetItem(list, seen, DEF_ELIXIR_BY_TIER[tier], 3)
-		AddPresetItem(list, seen, FORT_ELIXIR_BY_TIER[tier], 3)
-		AddPresetItem(list, seen, SHARP_BY_TIER[tier], 5)
-		if lvl >= 45 then
-			AddPresetItem(list, seen, 13455, 3) -- Greater Stoneshield Potion
+		AddPresetItem(list, seen, SelectByLevel(lvl, MELEE_FOOD_LEVELS), 10, lvl)
+		AddPresetItem(list, seen, SelectByLevel(lvl, DEF_ELIXIR_LEVELS), 3, lvl)
+		AddPresetItem(list, seen, SelectByLevel(lvl, FORT_ELIXIR_LEVELS), 3, lvl)
+		AddPresetItem(list, seen, SelectByLevel(lvl, SHARP_LEVELS), 5, lvl)
+		if lvl >= 46 then
+			AddPresetItem(list, seen, 13455, 3, lvl) -- Greater Stoneshield Potion
 		end
-		if lvl >= 58 then
-			AddPresetItem(list, seen, 13510, 1) -- Flask of the Titans
+		if lvl >= 60 then
+			AddPresetItem(list, seen, 13510, 1, lvl) -- Flask of the Titans
 		end
 	elseif role == "CASTER" then
-		AddPresetItem(list, seen, CASTER_FOOD_BY_TIER[tier], 10)
-		AddPresetItem(list, seen, ARCANE_ELIXIR_BY_TIER[tier], 3)
-		AddPresetItem(list, seen, INT_ELIXIR_BY_TIER[tier], 3)
-		AddPresetItem(list, seen, MAGEBLOOD_BY_TIER[tier], 2)
-		AddPresetItem(list, seen, SPELLBLAST_POT_BY_TIER[tier], 5)
-		AddPresetItem(list, seen, WIZARD_OIL_BY_TIER[tier], 2)
-		if (cf == "SHAMAN" or cf == "DRUID") and tier >= 3 then
-			AddPresetItem(list, seen, 250343, 3) -- Elixir of Nature Power (Forever)
-		elseif (cf == "WARLOCK" or cf == "PRIEST") and tier >= 3 then
-			AddPresetItem(list, seen, 9264, 3) -- Elixir of Shadow Power
-		elseif cf == "MAGE" and tier >= 3 then
-			AddPresetItem(list, seen, (tier >= 4) and 21546 or 6373, 3) -- Firepower
+		AddPresetItem(list, seen, SelectByLevel(lvl, CASTER_FOOD_LEVELS), 10, lvl)
+		AddPresetItem(list, seen, SelectByLevel(lvl, ARCANE_ELIXIR_LEVELS), 3, lvl)
+		AddPresetItem(list, seen, SelectByLevel(lvl, INT_ELIXIR_LEVELS), 3, lvl)
+		AddPresetItem(list, seen, SelectByLevel(lvl, MAGEBLOOD_LEVELS), 2, lvl)
+		AddPresetItem(list, seen, SelectByLevel(lvl, SPELLBLAST_POT_LEVELS), 5, lvl)
+		AddPresetItem(list, seen, SelectByLevel(lvl, WIZARD_OIL_LEVELS), 2, lvl)
+		if (cf == "SHAMAN" or cf == "DRUID") and lvl >= 55 then
+			AddPresetItem(list, seen, 250343, 3, lvl) -- Elixir of Nature Power (Forever, Req Lv 55)
+		elseif (cf == "WARLOCK" or cf == "PRIEST") and lvl >= 40 then
+			AddPresetItem(list, seen, 9264, 3, lvl) -- Elixir of Shadow Power
+		elseif cf == "MAGE" then
+			if lvl >= 40 then
+				AddPresetItem(list, seen, 21546, 3, lvl) -- Elixir of Greater Firepower
+			elseif lvl >= 18 then
+				AddPresetItem(list, seen, 6373, 3, lvl) -- Elixir of Firepower
+			end
 		end
-		if lvl >= 58 then
-			AddPresetItem(list, seen, 13512, 1) -- Flask of Supreme Power
+		if lvl >= 60 then
+			AddPresetItem(list, seen, 13512, 1, lvl) -- Flask of Supreme Power
 		end
 	elseif role == "HEALER" then
-		AddPresetItem(list, seen, CASTER_FOOD_BY_TIER[tier], 10)
-		AddPresetItem(list, seen, CLERIC_ELIXIR_BY_TIER[tier], 3)
-		AddPresetItem(list, seen, MAGEBLOOD_BY_TIER[tier], 3)
-		AddPresetItem(list, seen, INT_ELIXIR_BY_TIER[tier], 3)
-		AddPresetItem(list, seen, MENDER_POT_BY_TIER[tier], 5)
-		AddPresetItem(list, seen, MANA_OIL_BY_TIER[tier], 2)
-		if lvl >= 58 then
-			AddPresetItem(list, seen, 13511, 1) -- Flask of Distilled Wisdom
+		AddPresetItem(list, seen, SelectByLevel(lvl, CASTER_FOOD_LEVELS), 10, lvl)
+		AddPresetItem(list, seen, SelectByLevel(lvl, CLERIC_ELIXIR_LEVELS), 3, lvl)
+		AddPresetItem(list, seen, SelectByLevel(lvl, MAGEBLOOD_LEVELS), 3, lvl)
+		AddPresetItem(list, seen, SelectByLevel(lvl, INT_ELIXIR_LEVELS), 3, lvl)
+		AddPresetItem(list, seen, SelectByLevel(lvl, MENDER_POT_LEVELS), 5, lvl)
+		AddPresetItem(list, seen, SelectByLevel(lvl, MANA_OIL_LEVELS), 2, lvl)
+		if lvl >= 60 then
+			AddPresetItem(list, seen, 13511, 1, lvl) -- Flask of Distilled Wisdom
 		end
 	elseif role == "RANGED" or role == "GUN" then
 		local ammoQty = (tier == 1) and 400 or ((tier == 2) and 600 or ((tier == 3) and 800 or 1000))
-		AddPresetItem(list, seen, (role == "GUN") and BULLET_BY_TIER[tier] or ARROW_BY_TIER[tier], ammoQty)
-		AddPresetItem(list, seen, AGI_FOOD_BY_TIER[tier], 10)
-		AddPresetItem(list, seen, AGI_ELIXIR_BY_TIER[tier], 3)
-		AddPresetItem(list, seen, FRENZY_POT_BY_TIER[tier], 5)
-		AddPresetItem(list, seen, MAGEBLOOD_BY_TIER[tier], 2)
-		if lvl >= 58 then
-			AddPresetItem(list, seen, 274273, 1) -- Flask of Natural Accuracy
+		local ammoID = SelectByLevel(lvl, (role == "GUN") and BULLET_LEVELS or ARROW_LEVELS)
+		AddPresetItem(list, seen, ammoID, ammoQty, lvl)
+		AddPresetItem(list, seen, SelectByLevel(lvl, AGI_FOOD_LEVELS), 10, lvl)
+		AddPresetItem(list, seen, SelectByLevel(lvl, AGI_ELIXIR_LEVELS), 3, lvl)
+		AddPresetItem(list, seen, SelectByLevel(lvl, FRENZY_POT_LEVELS), 5, lvl)
+		AddPresetItem(list, seen, SelectByLevel(lvl, MAGEBLOOD_LEVELS), 2, lvl)
+		if lvl >= 60 then
+			AddPresetItem(list, seen, 274273, 1, lvl) -- Flask of Natural Accuracy
 		end
 	end
 
 	-- 3. Reactivos de clase filtrados por nivel de desbloqueo
 	if cf == "SHAMAN" then
-		if lvl >= 22 then AddPresetItem(list, seen, 17058, 10) end -- Fish Oil
-		if lvl >= 28 then AddPresetItem(list, seen, 17057, 10) end -- Shiny Fish Scales
-		if lvl >= 30 then AddPresetItem(list, seen, 17030, 5)  end -- Ankh
+		if lvl >= 22 then AddPresetItem(list, seen, 17058, 10, lvl) end -- Fish Oil
+		if lvl >= 28 then AddPresetItem(list, seen, 17057, 10, lvl) end -- Shiny Fish Scales
+		if lvl >= 30 then AddPresetItem(list, seen, 17030, 5,  lvl) end -- Ankh
 	elseif cf == "PALADIN" then
-		if lvl >= 30 then AddPresetItem(list, seen, 17033, 5)  end -- Symbol of Divinity
-		if lvl >= 52 then AddPresetItem(list, seen, 21177, 40) end -- Symbol of Kings
+		if lvl >= 30 then AddPresetItem(list, seen, 17033, 5,  lvl) end -- Symbol of Divinity
+		if lvl >= 52 then AddPresetItem(list, seen, 21177, 40, lvl) end -- Symbol of Kings
 	elseif cf == "PRIEST" then
-		if lvl >= 48 then AddPresetItem(list, seen, 17028, 20) end -- Holy Candle
-		if lvl >= 56 then AddPresetItem(list, seen, 17029, 40) end -- Sacred Candle
-		if lvl >= 34 then AddPresetItem(list, seen, 17056, 20) end -- Light Feather
+		if lvl >= 48 then AddPresetItem(list, seen, 17028, 20, lvl) end -- Holy Candle
+		if lvl >= 56 then AddPresetItem(list, seen, 17029, 40, lvl) end -- Sacred Candle
+		if lvl >= 34 then AddPresetItem(list, seen, 17056, 20, lvl) end -- Light Feather
 	elseif cf == "MAGE" then
-		if lvl >= 20 then AddPresetItem(list, seen, 17031, 10) end -- Rune of Teleportation
-		if lvl >= 40 then AddPresetItem(list, seen, 17032, 10) end -- Rune of Portals
-		if lvl >= 56 then AddPresetItem(list, seen, 17020, 40) end -- Arcane Powder
-		if lvl >= 12 then AddPresetItem(list, seen, 17056, 20) end -- Light Feather
+		if lvl >= 20 then AddPresetItem(list, seen, 17031, 10, lvl) end -- Rune of Teleportation
+		if lvl >= 40 then AddPresetItem(list, seen, 17032, 10, lvl) end -- Rune of Portals
+		if lvl >= 56 then AddPresetItem(list, seen, 17020, 40, lvl) end -- Arcane Powder
+		if lvl >= 12 then AddPresetItem(list, seen, 17056, 20, lvl) end -- Light Feather
 	elseif cf == "WARLOCK" then
-		if lvl >= 50 then AddPresetItem(list, seen, 5565,  5) end -- Infernal Stone
-		if lvl >= 60 then AddPresetItem(list, seen, 16583, 5) end -- Demonic Figurine
+		if lvl >= 50 then AddPresetItem(list, seen, 5565,  5, lvl) end -- Infernal Stone
+		if lvl >= 60 then AddPresetItem(list, seen, 16583, 5, lvl) end -- Demonic Figurine
 	elseif cf == "DRUID" then
-		if lvl >= 20 then AddPresetItem(list, seen, 17034, 10) end -- Maple Seed
-		if lvl >= 50 then AddPresetItem(list, seen, 17021, 20) end -- Wild Berries
-		if lvl >= 60 then AddPresetItem(list, seen, 17026, 40) end -- Wild Thornroot
-		if lvl >= 60 then AddPresetItem(list, seen, 17038, 10) end -- Ironwood Seed
+		if lvl >= 20 then AddPresetItem(list, seen, 17034, 10, lvl) end -- Maple Seed
+		if lvl >= 50 then AddPresetItem(list, seen, 17021, 20, lvl) end -- Wild Berries
+		if lvl >= 60 then AddPresetItem(list, seen, 17026, 40, lvl) end -- Wild Thornroot
+		if lvl >= 60 then AddPresetItem(list, seen, 17038, 10, lvl) end -- Ironwood Seed
 	elseif cf == "ROGUE" then
-		if lvl >= 22 then AddPresetItem(list, seen, 5140, 20) end -- Flash Powder
-		if lvl >= 34 then AddPresetItem(list, seen, 5530, 10) end -- Blinding Powder
+		if lvl >= 22 then AddPresetItem(list, seen, 5140, 20, lvl) end -- Flash Powder
+		if lvl >= 34 then AddPresetItem(list, seen, 5530, 10, lvl) end -- Blinding Powder
 	end
 
 	return list
@@ -739,10 +1155,30 @@ local indexTimeoutToken = 0
 local pageRetryCount = 0
 local currentIndexLabel = "AH"
 local pendingNameLearn = {}
+local ahUpdatePending = false
 
 local function FireAHUpdated()
 	if ns.TriggerCallback then
-		ns:TriggerCallback("PREPCHECK_AH_UPDATED")
+		ns:TriggerCallback("BAGCHECK_AH_UPDATED")
+	end
+end
+
+local function FireAHUpdatedThrottled()
+	if not (C_Timer and C_Timer.After) then
+		FireAHUpdated()
+		return
+	end
+	if ahUpdatePending then
+		return
+	end
+	ahUpdatePending = true
+	local okTimer = pcall(C_Timer.After, 0.25, function()
+		ahUpdatePending = false
+		FireAHUpdated()
+	end)
+	if not okTimer then
+		ahUpdatePending = false
+		FireAHUpdated()
 	end
 end
 
@@ -827,15 +1263,25 @@ end
 
 local function ResolvePendingLearnedItem(itemID)
 	local id = tonumber(itemID)
+	id = id and math.floor(id)
 	if not (id and pendingNameLearn[id] and ns.db) then
 		return
 	end
 	local label = pendingNameLearn[id]
-	local okName, name = false, nil
-	if ns.Compat and ns.Compat.GetItemDisplayInfo then
-		okName, name = pcall(ns.Compat.GetItemDisplayInfo, id)
+	local name = nil
+	if C_AuctionHouse and C_AuctionHouse.GetItemKeyInfo then
+		local okKey, keyInfo = pcall(C_AuctionHouse.GetItemKeyInfo, { itemID = id })
+		if okKey and type(keyInfo) == "table" and IsValidItemName(keyInfo.itemName) then
+			name = keyInfo.itemName
+		end
 	end
-	if okName and IsValidItemName(name) then
+	if not name and ns.Compat and ns.Compat.GetItemDisplayInfo then
+		local okName, resName = pcall(ns.Compat.GetItemDisplayInfo, id)
+		if okName and IsValidItemName(resName) then
+			name = resName
+		end
+	end
+	if name then
 		ns.db.itemCache = ns.db.itemCache or {}
 		local alreadyKnown = ns.db.itemCache[id] ~= nil
 		local curated = CATALOG_BY_ID[id]
@@ -844,6 +1290,7 @@ local function ResolvePendingLearnedItem(itemID)
 		if isIndexingAH and not alreadyKnown then
 			indexNewCount = indexNewCount + 1
 		end
+		FireAHUpdatedThrottled()
 	end
 end
 
@@ -855,9 +1302,9 @@ local function FinishAHIndex(cancelled)
 	pageRetryCount = 0
 	FireAHUpdated()
 	if cancelled then
-		ns:Print("Indexación de AH cancelada.")
+		ns:Print(ns.L.CATALOG_LEARN_AH_CANCELLED)
 	else
-		ns:Print(string.format("Indexación de AH completada: %d ítems nuevos (total en caché: %d).", indexNewCount, ItemCatalog.GetCacheCount()))
+		ns:Print(ns.Locale.Format("CATALOG_LEARN_AH_DONE", indexNewCount, ItemCatalog.GetCacheCount()))
 	end
 end
 
@@ -912,7 +1359,11 @@ SendNextIndexCategory = function()
 	if not okSend then
 		ns:Debug("Error SendBrowseQuery (" .. tostring(cat.label) .. "): " .. tostring(errSend))
 		if C_Timer and C_Timer.After then
-			C_Timer.After(0.4, SendNextIndexCategory)
+			C_Timer.After(0.4, function()
+				if isIndexingAH and indexTimeoutToken == myToken then
+					SendNextIndexCategory()
+				end
+			end)
 		else
 			SendNextIndexCategory()
 		end
@@ -923,15 +1374,19 @@ end
 
 function ItemCatalog.IndexAuctionHouse()
 	if ns.Compat and ns.Compat.InCombat() then
-		ns:Print("No puedes indexar la AH en combate.")
+		ns:Print(ns.L.CATALOG_COMBAT_LEARN_AH)
 		return false
 	end
 	if not (ns.Auction and ns.Auction.isOpen) then
-		ns:Print(string.format("Abre la Casa de Subastas para indexar. Ítems actualmente en caché: %d.", ItemCatalog.GetCacheCount()))
+		ns:Print(ns.Locale.Format("CATALOG_OPEN_AH_TO_LEARN", ItemCatalog.GetCacheCount()))
+		return false
+	end
+	if ns.Auction and ns.Auction.IsScanning and ns.Auction.IsScanning() then
+		ns:Print(ns.L.CATALOG_WAIT_PRICE_SCAN)
 		return false
 	end
 	if not (C_AuctionHouse and C_AuctionHouse.SendBrowseQuery and C_AuctionHouse.GetBrowseResults) then
-		ns:Print("Tu cliente usa una API de AH sin SendBrowseQuery. Usa búsqueda/vendedor/bolsas para aprender ítems automáticamente.")
+		ns:Print(ns.L.CATALOG_NO_BROWSE_API)
 		return false
 	end
 	if isIndexingAH then
@@ -944,7 +1399,7 @@ function ItemCatalog.IndexAuctionHouse()
 	indexNewCount = 0
 	pageRetryCount = 0
 	isIndexingAH = true
-	ns:Print("Indexando ítems de WoW: Forever desde la AH (Consumibles, Comercio, Munición, Varios)...")
+	ns:Print(ns.L.CATALOG_LEARN_AH_STARTED)
 	SendNextIndexCategory()
 	return true
 end
@@ -1089,10 +1544,19 @@ if CreateFrame then
 					ResolvePendingLearnedItem(arg1)
 				end
 			elseif event == "GET_ITEM_INFO_RECEIVED" then
-				if arg1 and arg2 ~= false then
-					ResolvePendingLearnedItem(arg1)
+				if arg1 then
+					if arg2 == false then
+						local id = tonumber(arg1)
+						id = id and math.floor(id)
+						if id then
+							pendingNameLearn[id] = nil
+						end
+					else
+						ResolvePendingLearnedItem(arg1)
+					end
 				end
 			elseif event == "AUCTION_HOUSE_CLOSED" then
+				pendingNameLearn = {}
 				if isIndexingAH then
 					FinishAHIndex(true)
 				end

@@ -1,0 +1,21 @@
+## Interface: 16001
+## Title: BagCheck
+## Notes: Out-of-combat preparation checklist with presets, live search, 5-language UI, interactive guide, and vendor/bank/AH restocking for World of Warcraft: Forever
+## Author: FcoJequier
+## Version: 0.5.2
+## X-Curse-Project-ID: 1873404
+## IconTexture: Interface\AddOns\BagCheck\Media\icon
+## SavedVariables: BagCheckDB
+## SavedVariablesPerCharacter: BagCheckCharDB
+
+Core.lua
+Locale.lua
+Compat.lua
+ItemCatalog.lua
+Profiles.lua
+Restock.lua
+Auction.lua
+Options.lua
+MinimapButton.lua
+UI.lua
+Tutorial.lua

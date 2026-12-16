@@ -211,6 +211,15 @@ function Compat.GetFreeBagSlots()
 	return normalFree, totalFree
 end
 
+--- Indica si el cursor sostiene actualmente algún ítem.
+function Compat.CursorHasItem()
+	if not CursorHasItem then
+		return false
+	end
+	local ok, hasItem = pcall(CursorHasItem)
+	return ok and (hasItem and true or false) or false
+end
+
 --- Retorna el itemID si el cursor sostiene actualmente un ítem.
 function Compat.GetCursorItemID()
 	if not GetCursorInfo then
@@ -426,47 +435,95 @@ function Compat.PickupContainerItem(bag, slot)
 	return ok
 end
 
---- Encuentra un slot vacío en una bolsa normal (0..NUM_BAG_SLOTS).
-function Compat.FindEmptyNormalBagSlot()
+local function CanUseSpecialtyBag(itemID, bagType)
+	if not itemID or not bagType or bagType == 0 then
+		return true
+	end
+	local getFamily = (C_Item and C_Item.GetItemFamily) or GetItemFamily
+	if not getFamily then
+		return false
+	end
+	local ok, family = pcall(getFamily, itemID)
+	if not ok or type(family) ~= "number" or family <= 0 then
+		return false
+	end
+	if bit and bit.band then
+		return bit.band(family, bagType) ~= 0
+	end
+	return family == bagType
+end
+
+--- Encuentra un slot vacío en las bolsas del jugador (0..NUM_BAG_SLOTS), revisando bolsas normales primero y omitiendo slots reservados.
+function Compat.FindEmptyBagSlot(reservedSlots, itemID)
 	local getFree = (C_Container and C_Container.GetContainerNumFreeSlots) or GetContainerNumFreeSlots
+	local specialtyBags = {}
+
 	for bag = 0, NORMAL_BAG_MAX do
 		local isNormal = (bag == 0)
+		local bagType = nil
 		if not isNormal and getFree then
-			local ok, _, bagType = pcall(getFree, bag)
-			if ok and (bagType == 0 or bagType == nil) then
-				isNormal = true
+			local ok, _, detectedType = pcall(getFree, bag)
+			if ok then
+				bagType = detectedType
+				if bagType == 0 or bagType == nil then
+					isNormal = true
+				end
 			end
 		end
 		if isNormal then
 			local numSlots = Compat.GetContainerNumSlots(bag)
 			for slot = 1, numSlots do
-				if not Compat.GetContainerItemInfo(bag, slot) then
+				local key = bag .. ":" .. slot
+				if not (reservedSlots and reservedSlots[key]) and not Compat.GetContainerItemInfo(bag, slot) then
 					return bag, slot
+				end
+			end
+		else
+			table.insert(specialtyBags, { bag = bag, bagType = bagType })
+		end
+	end
+
+	for _, entry in ipairs(specialtyBags) do
+		if CanUseSpecialtyBag(itemID, entry.bagType) then
+			local numSlots = Compat.GetContainerNumSlots(entry.bag)
+			for slot = 1, numSlots do
+				local key = entry.bag .. ":" .. slot
+				if not (reservedSlots and reservedSlots[key]) and not Compat.GetContainerItemInfo(entry.bag, slot) then
+					return entry.bag, slot
 				end
 			end
 		end
 	end
+
 	return nil, nil
 end
 
---- Formatea una cantidad de cobre en texto legible.
+--- Encuentra un slot vacío en una bolsa normal (compatibilidad con versiones previas).
+function Compat.FindEmptyNormalBagSlot(reservedSlots)
+	return Compat.FindEmptyBagSlot(reservedSlots)
+end
+
+local GOLD_ICON = "|TInterface\\MoneyFrame\\UI-GoldIcon:12:12:2:0|t"
+local SILVER_ICON = "|TInterface\\MoneyFrame\\UI-SilverIcon:12:12:2:0|t"
+local COPPER_ICON = "|TInterface\\MoneyFrame\\UI-CopperIcon:12:12:2:0|t"
+
+--- Formatea una cantidad de cobre con iconos nativos de moneda de Blizzard.
 function Compat.FormatMoney(copper)
-	local amount = math.max(0, math.floor(tonumber(copper) or 0))
-	if GetCoinTextureString then
-		local ok, str = pcall(GetCoinTextureString, amount)
-		if ok and type(str) == "string" and str ~= "" then
-			return str
-		end
-	end
-	local gold = math.floor(amount / 10000)
-	local silver = math.floor((amount % 10000) / 100)
-	local cop = amount % 100
+	local total = math.max(0, math.floor((tonumber(copper) or 0) + 0.5))
+	local gold = math.floor(total / 10000)
+	local silver = math.floor((total % 10000) / 100)
+	local cop = total % 100
+	local parts = {}
 	if gold > 0 then
-		return string.format("%dg %ds %dc", gold, silver, cop)
-	elseif silver > 0 then
-		return string.format("%ds %dc", silver, cop)
+		parts[#parts + 1] = gold .. GOLD_ICON
 	end
-	return string.format("%dc", cop)
+	if silver > 0 then
+		parts[#parts + 1] = silver .. SILVER_ICON
+	end
+	if cop > 0 or #parts == 0 then
+		parts[#parts + 1] = cop .. COPPER_ICON
+	end
+	return table.concat(parts, " ")
 end
 
 --- Retorna el estado de los buffs temporales de armas (venenos, piedras de afilar, aceites).
@@ -604,6 +661,16 @@ end
 --- Vende todos los ítems de calidad pobre (gris) vendibles en las bolsas normales.
 function Compat.SellJunkItems()
 	if Compat.InCombat() then
+		return 0, 0
+	end
+	if not (MerchantFrame and MerchantFrame.IsShown) then
+		return 0, 0
+	end
+	local okMerchant, isMerchantShown = pcall(MerchantFrame.IsShown, MerchantFrame)
+	if not okMerchant or not isMerchantShown then
+		return 0, 0
+	end
+	if Compat.CursorHasItem() then
 		return 0, 0
 	end
 	local soldCount = 0

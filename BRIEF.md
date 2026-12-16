@@ -23,7 +23,7 @@ Completa estos datos cuando los tengas a mano (puedes pedirle al agente que los 
 | Nombre | Carpeta | Estado | CurseForge Project ID | Descripción |
 | :--- | :--- | :--- | :--- | :--- |
 | `EnchantQueue` | `addons/EnchantQueue` | `MVP v0.1.0 (Pendiente prueba in-game)` | `PENDIENTE` | Cola de encantamientos en lote 100% ToS-compliant acoplada a ProfessionsFrame. |
-| `PrepCheck` | `addons/PrepCheck` | `Publicado en CurseForge como BagCheck (v0.3.4 — en revisión)` | `1873404` | Checklist pre-salida con catálogo Classic + Forever (265 ítems verificados + indexador AH), UI nativa Blizzard, presets sin conflictos por nivel/rol, auto-reparar/vender, alertas, buff de arma, opciones y AH con tope de sobreprecio. |
+| `BagCheck` | `addons/BagCheck` | `Aprobado en CurseForge como BagCheck (v0.3.4 live; v0.5.2 empaquetado localmente, pendiente subir a CurseForge)` | `1873404` | Rebrand completo a BagCheck (`BagCheck.toc`, `BagCheckDB`/`BagCheckCharDB`, `/bagcheck` y `/bc`), localización automática en 5 idiomas (`en`/`es`/`pt`/`fr`/`de`), ventana de `484px` con controles `-`/`+`/`x` siempre visibles, buscador limpio sin botón `Add`, monedas nativas oro/plata/cobre, botón claro `Ver precios en AH` (`Check AH Prices`) + pop-up modal `Confirmar compra` / `Cancelar` sin falsos positivos de subida de precio, seguimiento y sincronización de buzón (`MAIL_INBOX_UPDATE`), apertura/cierre automático en Subasta, guía interactiva de 6 pasos con spotlight dorado `3px`/halo/flecha animada (Paso 4 cubre ambos botones AH), icono personalizado, catálogo Classic + Forever (266 ítems verificados), auto-reparar/vender y alertas. |
 
 ---
 

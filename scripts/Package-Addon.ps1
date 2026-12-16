@@ -1,6 +1,6 @@
 ﻿[CmdletBinding()]
 param(
-    [string]$AddonName = "PrepCheck",
+    [string]$AddonName = "BagCheck",
     [string]$OutputDir = "dist"
 )
 
@@ -42,7 +42,7 @@ function Copy-CleanAddon {
     )
 
     New-Item -ItemType Directory -Path $Destination -Force | Out-Null
-    $excludedNames = @(".pkgmeta", ".gitignore", "Thumbs.db", ".DS_Store")
+    $excludedNames = @(".pkgmeta", ".gitignore", "Thumbs.db", ".DS_Store", "CURSEFORGE.md")
 
     Get-ChildItem -LiteralPath $Source -Force | Where-Object {
         $isHidden = [bool]($_.Attributes -band [System.IO.FileAttributes]::Hidden)
