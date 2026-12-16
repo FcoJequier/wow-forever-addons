@@ -24,7 +24,7 @@
 - **Strict Lv. 1–60 Preset Filtering & 6-Step Interactive Guide:** Level-safe starter presets and a zero-overlap 6-step walkthrough (`? Guide` / `/bc tutorial`) with native `Tried!` badges.
 - **Automatic 5-Language Support & Custom Icon:** Auto-detects **English**, **Spanish**, **Portuguese**, **French**, and **German** (`GetLocale()`), with labeled toolbar buttons (`Presets`, `Templates`, `Options`, `? Guide`), clickable empty-state CTAs, clearer `Learn AH`, and a custom BagCheck icon.
 
-![BagCheck 6-Step Interactive Guide](PASTE_MEDIA_URL_1_HERE)
+![BagCheck v0.5.2 Presets and UI](https://raw.githubusercontent.com/FcoJequier/wow-forever-addons/main/docs/images/bagcheck-presets.jpg)
 
 ---
 
@@ -60,7 +60,7 @@
   - **Mailbox Sync:** Purchased items are marked **`(Mail: N)`** / **`In Mail`** automatically and synced when you open your mailbox so you never buy twice.
   - **Overprice Shield:** Purchases above your configured `%` cap are flagged automatically to prevent bait listings. **Hold `Shift` while clicking `Buy`** to override.
 
-![BagCheck Auction House & Confirm Pop-up](PASTE_MEDIA_URL_2_HERE)
+![BagCheck v0.5.2 in the Auction House](https://raw.githubusercontent.com/FcoJequier/wow-forever-addons/main/docs/images/bagcheck-main.jpg)
 
 ### 4. Smart Alerts, Language & Native Options (`Options`)
 - Open *Options → AddOns → BagCheck* (or click **`Options`** / type `/bc options`) to configure:
